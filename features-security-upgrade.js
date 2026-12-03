@@ -169,12 +169,29 @@
       '<input type="number" id="verify-monitor-mins" min="0" max="10080" value="30">' +
       '<p class="form-hint">Higher Automod scrutiny for this many minutes after verify. Invisible to members.</p>';
     parent.appendChild(div);
+    var risk = document.createElement("div");
+    risk.className = "config-grid"; risk.id = "verification-risk-settings"; risk.style.marginTop = "1rem";
+    risk.innerHTML =
+      '<div class="input-group"><label>Probation role</label><select id="verify-probation-role"><option value="">Select role…</option></select></div>' +
+      '<div class="input-group"><label>Staff review channel</label><select id="verify-review-channel"><option value="">Select channel…</option></select></div>' +
+      '<div class="input-group"><label>Medium-risk threshold</label><input id="verify-risk-medium" type="number" min="1" max="99" value="50"></div>' +
+      '<div class="input-group"><label>High-risk threshold</label><input id="verify-risk-high" type="number" min="2" max="100" value="75"></div>' +
+      '<div class="input-group"><label>Extreme-risk threshold</label><input id="verify-risk-extreme" type="number" min="3" max="100" value="90"></div>' +
+      '<div class="input-group"><label>Probation duration (hours)</label><input id="verify-probation-hours" type="number" min="1" max="720" value="24"></div>' +
+      '<div class="input-group"><label>Normal messages to graduate</label><input id="verify-probation-messages" type="number" min="1" max="500" value="10"></div>' +
+      '<div class="input-group"><label>Raid join threshold</label><input id="verify-raid-count" type="number" min="2" max="500" value="8"></div>' +
+      '<div class="input-group"><label>Raid window (seconds)</label><input id="verify-raid-window" type="number" min="5" max="300" value="20"></div>' +
+      '<div class="input-group"><label>Allowed probation domains</label><input id="verify-allowed-domains" type="text" placeholder="discord.com, discord.gg"></div>' +
+      '<p class="form-hint">Configure the Probation role permissions separately: deny Embed Links, Attach Files, External Emoji and Mention Everyone. Link posting is filtered by the bot allowlist.</p>';
+    parent.appendChild(risk);
     return true;
   }
 
   function fillSelects() {
     fillRoleSelect($("sec-high-staff-role"), "None");
     fillChannelSelect($("sec-security-log"), "Use Automod log channel");
+    fillRoleSelect($("verify-probation-role"), "Select role…");
+    fillChannelSelect($("verify-review-channel"), "Select channel…");
   }
 
   function applyFromConfig() {
