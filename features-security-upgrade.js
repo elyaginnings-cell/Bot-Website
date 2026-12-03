@@ -227,6 +227,17 @@
           : 30;
     if ($("sec-newly-verified-mins")) $("sec-newly-verified-mins").value = mon;
     if ($("verify-monitor-mins")) $("verify-monitor-mins").value = mon;
+    var set = function(id, value) { var el=$(id); if(el && value != null) el.value=value; };
+    set("verify-probation-role",v.probationRoleId || "");
+    set("verify-review-channel",v.reviewChannelId || "");
+    set("verify-risk-medium",v.riskMediumThreshold == null ? 50 : v.riskMediumThreshold);
+    set("verify-risk-high",v.riskHighThreshold == null ? 75 : v.riskHighThreshold);
+    set("verify-risk-extreme",v.riskExtremeThreshold == null ? 90 : v.riskExtremeThreshold);
+    set("verify-probation-hours",v.probationHours == null ? 24 : v.probationHours);
+    set("verify-probation-messages",v.probationMessages == null ? 10 : v.probationMessages);
+    set("verify-raid-count",v.raidJoinCount == null ? 8 : v.raidJoinCount);
+    set("verify-raid-window",v.raidWindowSeconds == null ? 20 : v.raidWindowSeconds);
+    set("verify-allowed-domains",Array.isArray(v.allowedProbationDomains)?v.allowedProbationDomains.join(", "):"discord.com, discord.gg");
   }
 
   function setStatus(text, ok) {
