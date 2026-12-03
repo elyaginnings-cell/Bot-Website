@@ -297,6 +297,16 @@
         },
         verification: {
           newlyVerifiedMonitorMinutes: monMins,
+          probationRoleId: $("verify-probation-role") && $("verify-probation-role").value || null,
+          reviewChannelId: $("verify-review-channel") && $("verify-review-channel").value || null,
+          riskMediumThreshold: Math.max(1,Math.min(99,Number($("verify-risk-medium") && $("verify-risk-medium").value)||50)),
+          riskHighThreshold: Math.max(2,Math.min(100,Number($("verify-risk-high") && $("verify-risk-high").value)||75)),
+          riskExtremeThreshold: Math.max(3,Math.min(100,Number($("verify-risk-extreme") && $("verify-risk-extreme").value)||90)),
+          probationHours: Math.max(1,Math.min(720,Number($("verify-probation-hours") && $("verify-probation-hours").value)||24)),
+          probationMessages: Math.max(1,Math.min(500,Number($("verify-probation-messages") && $("verify-probation-messages").value)||10)),
+          raidJoinCount: Math.max(2,Math.min(500,Number($("verify-raid-count") && $("verify-raid-count").value)||8)),
+          raidWindowSeconds: Math.max(5,Math.min(300,Number($("verify-raid-window") && $("verify-raid-window").value)||20)),
+          allowedProbationDomains: String($("verify-allowed-domains") && $("verify-allowed-domains").value || "discord.com, discord.gg").split(",").map(function(x){return x.trim().toLowerCase();}).filter(Boolean).slice(0,50)
         },
       };
 
