@@ -51,7 +51,9 @@
     const page = document.getElementById("server-builder");
     if (page) page.classList.toggle("sb-busy", value);
     page?.querySelectorAll("button").forEach((button) => {
-      if (!button.hasAttribute("data-keep-enabled")) button.disabled = value;
+      if (button.hasAttribute("data-keep-enabled")) return;
+      if (value) { button.dataset.wasDisabled = button.disabled ? "1" : "0"; button.disabled = true; }
+      else { button.disabled = button.dataset.wasDisabled === "1"; delete button.dataset.wasDisabled; }
     });
   }
 
@@ -276,6 +278,7 @@
   }
 
   function getMigrationChoices() {
+    if (state.mode !== "replace") return { roleMappings: [], unmatchedDecisions: {}, unresolved: false };
     const panel = document.getElementById("sb-plan-panel");
     const roleMappings = [];
     const unmatchedDecisions = {};
