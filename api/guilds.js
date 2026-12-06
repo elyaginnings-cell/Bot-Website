@@ -123,7 +123,7 @@ async function callServerBuilderBot(action, method, payload) {
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
       ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) }),
       cache: "no-store",
-      signal: AbortSignal.timeout(90000)
+      signal: AbortSignal.timeout(150000)
     });
   } catch {
     const error = new Error("The Discord bot could not be reached. No server changes were requested.");
