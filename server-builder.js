@@ -24,7 +24,7 @@
       method,
       headers: { "Content-Type": "application/json" },
       ...(method === "GET" ? {} : { body: JSON.stringify(payload) }),
-      credentials: "same-origin",
+      credentials: "include",
       cache: "no-store"
     });
     const data = await response.json().catch(() => ({}));
@@ -88,13 +88,44 @@
 
   async function loadGuilds() {
     try {
-      const data = await api("guilds", {}, "GET");
-      state.guilds = Array.isArray(data.guilds) ? data.guilds : [];
+      // Use the exact same authenticated server source as the working customer server picker.
+      // Include already-connected servers as well as servers that are available to connect.
+      const response = await fetch("/api/user?resource=customer-servers", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load your Discord servers.");
+
+      const connected = (Array.isArray(data.servers) ? data.servers : [])
+        .filter((server) => server.permissionValid && ["owner", "administrator"].includes(String(server.accessLevel || "").toLowerCase()))
+        .map((server) => ({
+          id: String(server.guild_id),
+          name: String(server.guild_name || server.guildName || "Discord server"),
+          icon: server.icon || null
+        }));
+      const available = (Array.isArray(data.availableServers) ? data.availableServers : [])
+        .filter((server) => ["owner", "administrator"].includes(String(server.accessLevel || "").toLowerCase()))
+        .map((server) => ({
+          id: String(server.id),
+          name: String(server.name || "Discord server"),
+          icon: server.icon || null
+        }));
+      const byId = new Map();
+      [...connected, ...available].forEach((guild) => byId.set(guild.id, guild));
+      state.guilds = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+
       const select = document.getElementById("sb-guild");
       if (!select) return;
       select.innerHTML = '<option value="">Choose an Administrator-access server…</option>' +
         state.guilds.map((guild) => `<option value="${escapeHtml(guild.id)}">${escapeHtml(guild.name)}</option>`).join("");
-      if (!state.guilds.length) setStatus("No servers with the Discord Administrator permission were found on this connected account.", "warning");
+      if (!state.guilds.length) {
+        const message = data.discordConnected === false
+          ? "Connect Discord in your customer settings to load servers for the AI Builder."
+          : "No connected servers with Discord Administrator permission were found.";
+        setStatus(message, "warning");
+      }
     } catch (error) {
       setStatus(error.message, "error");
     }

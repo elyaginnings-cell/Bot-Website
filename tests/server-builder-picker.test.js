@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("AI Server Builder uses the authenticated customer server picker", async () => {
+  const source = await readFile(new URL("../server-builder.js", import.meta.url), "utf8");
+  assert.match(source, /fetch\("\/api\/user\?resource=customer-servers"/);
+  assert.match(source, /credentials:\s*"include"/);
+  assert.match(source, /Array\.isArray\(data\.servers\)/);
+  assert.match(source, /Array\.isArray\(data\.availableServers\)/);
+  assert.match(source, /server\.permissionValid/);
+});
+
+test("Server Builder validates Discord guild IDs as digits", async () => {
+  const [route, auth] = await Promise.all([
+    readFile(new URL("../api/guilds.js", import.meta.url), "utf8"),
+    readFile(new URL("../lib/serverBuilderAuth.js", import.meta.url), "utf8")
+  ]);
+  assert.match(route, /\/\^\\d\{15,22\}\$\//);
+  assert.match(auth, /\/\^\\d\{15,22\}\$\//);
+  assert.doesNotMatch(route, /\/\^\\\\d\{15,22\}\$\//);
+  assert.doesNotMatch(auth, /\/\^\\\\d\{15,22\}\$\//);
+});
