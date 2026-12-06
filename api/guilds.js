@@ -1,6 +1,7 @@
 import { requireCustomerAccount, requireManagedGuild } from "../lib/customerAuth.js";
 import { query } from "../lib/db.js";
 import { readSession } from "../lib/session.js";
+import { hasDiscordAdministratorPermission, lookupAdministratorGuild } from "../lib/serverBuilderAuth.js";
 
 const RAILWAY_API =
   process.env.BOT_API_URL ||
@@ -95,6 +96,107 @@ async function fetchBotGuildIds() {
   }
 }
 
+
+function readBuilderBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  if (typeof req.body === "string") {
+    try { return JSON.parse(req.body || "{}"); }
+    catch { const error = new Error("Request body must be valid JSON."); error.status = 400; throw error; }
+  }
+  return {};
+}
+
+async function callServerBuilderBot(action, method, payload) {
+  const secret = String(process.env.SERVER_BUILDER_API_SECRET || process.env.DASHBOARD_API_SECRET || process.env.DASHBOARD_SECRET || "").trim();
+  if (!secret) {
+    const error = new Error("Server Builder API secret is not configured on the website.");
+    error.status = 503;
+    throw error;
+  }
+  const queryString = method === "GET"
+    ? "?" + new URLSearchParams(Object.entries(payload || {}).map(([key, value]) => [key, String(value ?? "")])).toString()
+    : "";
+  let response;
+  try {
+    response = await fetch(`${RAILWAY_API}/api/server-builder/${action}${queryString}`, {
+      method,
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      ...(method === "GET" ? {} : { body: JSON.stringify(payload || {}) }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(90000)
+    });
+  } catch {
+    const error = new Error("The Discord bot could not be reached. No server changes were requested.");
+    error.status = 502;
+    throw error;
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok && response.status !== 207) {
+    const error = new Error(data.error || "The Server Builder request failed.");
+    error.status = response.status;
+    error.details = data.validationErrors || data;
+    throw error;
+  }
+  return { status: response.status, data };
+}
+
+async function handleServerBuilder(req, res, customer) {
+  const action = String(req.query?.action || "");
+  if (!["guilds", "question", "plan", "session", "preflight", "approve", "execute"].includes(action)) {
+    return res.status(400).json({ error: "Unknown Server Builder action." });
+  }
+  if (action === "guilds") {
+    if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
+    const token = customer.session?.discordToken;
+    if (!token) return res.status(401).json({ error: "Connect Discord first." });
+    let response;
+    try {
+      response = await fetch("https://discord.com/api/v10/users/@me/guilds", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000)
+      });
+    } catch {
+      return res.status(502).json({ error: "Discord could not verify your servers." });
+    }
+    if (response.status === 401) return res.status(401).json({ error: "Your Discord connection expired." });
+    if (!response.ok) return res.status(502).json({ error: "Discord could not verify your servers." });
+    const guilds = await response.json();
+    return res.status(200).json({
+      guilds: (Array.isArray(guilds) ? guilds : [])
+        .filter((guild) => hasDiscordAdministratorPermission(guild.permissions))
+        .map((guild) => ({ id: String(guild.id), name: String(guild.name || "Discord server"), icon: guild.icon || null }))
+    });
+  }
+
+  const body = readBuilderBody(req);
+  const guildId = String(body.guildId || req.query?.guildId || "").trim();
+  if (!/^\\d{15,22}$/.test(guildId)) return res.status(400).json({ error: "A valid Discord server ID is required." });
+  await lookupAdministratorGuild(customer.session?.discordToken, guildId);
+
+  if (action === "session") {
+    if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
+    const result = await callServerBuilderBot("session", "GET", { guildId, sessionId: req.query?.sessionId });
+    return res.status(result.status).json(result.data);
+  }
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." });
+
+  const allowed = {
+    question: ["description", "mode", "answers"],
+    plan: ["description", "mode", "answers"],
+    preflight: ["sessionId"],
+    approve: ["sessionId", "planHash", "roleMappings", "unmatchedDecisions"],
+    execute: ["sessionId", "planHash", "approvalId"]
+  };
+  const payload = { guildId };
+  for (const key of allowed[action] || []) if (body[key] !== undefined) payload[key] = body[key];
+  if (["question", "plan"].includes(action) && (typeof payload.description !== "string" || !payload.description.trim())) {
+    return res.status(400).json({ error: "Describe the server you want to build." });
+  }
+  const result = await callServerBuilderBot(action, "POST", payload);
+  return res.status(result.status).json(result.data);
+}
+
 async function handleInvite(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -175,6 +277,12 @@ async function handleInvite(req, res) {
 export default async function handler(req, res) {
   try {
     const customer = await requireCustomerAccount(req);
+
+    // ---- AI Server Builder (merged to stay within Vercel Hobby function limits) ----
+    if (String(req.query?.resource || "") === "server-builder") {
+      return await handleServerBuilder(req, res, customer);
+    }
+
 
     // ---- Invite bot (merged from api/invite-bot.js — Hobby plan 12 fn limit) ----
     if (isInviteRequest(req)) {
