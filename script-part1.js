@@ -492,6 +492,7 @@ async function selectServer(guild) {
   };
   localStorage.setItem("selectedServer", JSON.stringify(selectedServer));
   syncGlobals();
+  window.dispatchEvent(new CustomEvent("dashboard:server-changed", { detail: selectedServer }));
   renderServerDetails(selectedServer);
   closeServerList();
   await loadGuildData();

@@ -4,7 +4,7 @@
   window.__aiServerBuilderV1 = true;
 
   const state = {
-    guilds: [], guildId: "", mode: "create", description: "", answers: [],
+    guildId: "", mode: "create", description: "", answers: [],
     question: null, sessionId: "", plan: null, planHash: "", preflight: null,
     roleSuggestions: [], report: null, approvalId: "", executionState: "", busy: false
   };
@@ -71,7 +71,7 @@
           <p>Describe your community, answer a few adaptive questions, then inspect the complete structure and permissions before applying anything.</p>
         </div>
         <div class="sb-setup">
-          <label class="sb-field"><span>Discord server</span><select id="sb-guild"><option value="">Loading servers…</option></select></label>
+          <div class="sb-field"><span>Selected dashboard server</span><div id="sb-selected-guild" class="sb-selected-guild" role="status">Select a server using the dashboard's Server button.</div></div>
           <label class="sb-field"><span>Build mode</span><select id="sb-mode"><option value="create">Create structure in an empty/new server</option><option value="replace">Replace existing roles, channels and permissions</option></select></label>
           <label class="sb-field sb-full"><span>Describe the server you want</span><textarea id="sb-description" rows="4" maxlength="8000" placeholder="Example: A cozy gaming community with clear staff roles, game-specific channels, a private staff area, welcome and rules channels, and a simple verification flow."></textarea></label>
           <div class="sb-actions sb-full"><button class="button" id="sb-start" type="button">Start with AI</button><span id="sb-status" role="status" aria-live="polite">Nothing changes on Discord until you explicitly approve the final plan.</span></div>
@@ -83,53 +83,25 @@
       </div>`;
     root.addEventListener("click", handleClick);
     root.addEventListener("change", handleChange);
-    loadGuilds();
+    window.addEventListener("dashboard:server-changed", syncSelectedGuild);
+    syncSelectedGuild();
   }
 
-  async function loadGuilds() {
-    try {
-      // Match the dashboard's working server picker: the authenticated profile endpoint.
-      const response = await fetch("/api/user", {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store"
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.authenticated) {
-        throw new Error(data.error || "Could not load your signed-in Discord profile.");
-      }
-
-      const profile = data.user || {};
-      const access = Array.isArray(profile.server_access) ? profile.server_access : [];
-      state.guilds = access
-        .filter((server) => ["owner", "administrator", "server manager"].includes(String(server.rank || "").toLowerCase()))
-        .map((server) => ({ id: String(server.id), name: String(server.name || "Discord server") }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-
-      const select = document.getElementById("sb-guild");
-      if (!select) return;
-      select.innerHTML = '<option value="">Choose an Administrator-access server…</option>' +
-        state.guilds.map((guild) => `<option value="${escapeHtml(guild.id)}">${escapeHtml(guild.name)}</option>`).join("");
-      if (!state.guilds.length) {
-        const message = profile.discord_connected === false
-          ? "Your website account is signed in, but Discord is not connected to this session. Use the Discord connection control in your profile."
-          : "No servers with Owner, Administrator, or Server Manager access were returned by your Discord profile.";
-        setStatus(message, "warning");
-      }
-    } catch (error) {
-      setStatus(error.message, "error");
-    }
+  function syncSelectedGuild() {
+    const selected = window.selectedServer || null;
+    const nextId = selected?.id ? String(selected.id) : "";
+    if (state.guildId && nextId && state.guildId !== nextId && (state.sessionId || state.answers.length)) resetBuilder();
+    state.guildId = nextId;
+    const target = document.getElementById("sb-selected-guild");
+    if (target) target.textContent = selected?.name || "Select a server using the dashboard's Server button.";
   }
 
   function selectedGuildName() {
-    return state.guilds.find((guild) => guild.id === state.guildId)?.name || "selected server";
+    return window.selectedServer?.name || "selected server";
   }
 
   function handleChange(event) {
-    if (event.target.id === "sb-guild") {
-      if (state.answers.length || state.sessionId || state.question) resetBuilder();
-      state.guildId = event.target.value;
-    }
+
     if (event.target.id === "sb-mode") {
       if (state.answers.length || state.sessionId) resetBuilder();
       state.mode = event.target.value;
@@ -153,7 +125,7 @@
   }
 
   async function startPlanning() {
-    state.guildId = document.getElementById("sb-guild")?.value || "";
+    syncSelectedGuild();
     state.mode = document.getElementById("sb-mode")?.value || "create";
     state.description = document.getElementById("sb-description")?.value.trim() || "";
     if (!state.guildId) return setStatus("Choose a Discord server first.", "warning");
@@ -288,7 +260,7 @@
       </div>
       <div class="sb-danger-note">${state.mode === "replace" ? "Replacement deletes eligible old channels and categories and may delete old custom roles after member-role migration succeeds. Protected system resources remain. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
       <div class="sb-actions"><button class="button" type="button" data-action="approve-apply" ${readiness?.ok ? "" : "disabled"}>Approve exact plan & apply</button><button class="button secondary" type="button" data-action="reset">Start over</button></div>`;
-    ["sb-guild", "sb-mode", "sb-description"].forEach((id) => {
+    ["sb-mode", "sb-description"].forEach((id) => {
       const field = document.getElementById(id);
       if (field) field.disabled = true;
     });
@@ -492,7 +464,7 @@
     state.report = null;
     state.approvalId = "";
     state.executionState = "";
-    ["sb-guild", "sb-mode", "sb-description"].forEach((id) => { const field = document.getElementById(id); if (field) field.disabled = false; });
+    ["sb-mode", "sb-description"].forEach((id) => { const field = document.getElementById(id); if (field) field.disabled = false; });
     document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
