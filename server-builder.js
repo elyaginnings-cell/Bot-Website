@@ -223,8 +223,8 @@
     const mappingDefaults = new Map(state.roleSuggestions.map((item) => [item.sourceRoleId, item.targetRoleKey || ""]));
     const roleCards = [...plan.roles].sort((a, b) => b.position - a.position).map((role) => `
       <article class="sb-role-card"><span class="sb-role-dot" style="--role-color:${escapeHtml(role.color)}"></span><div><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${role.permissions.length} permissions</small><p>${role.permissions.length ? role.permissions.map(escapeHtml).join(", ") : "No additional role permissions"}</p></div></article>`).join("");
-    const categoryTree = plan.categories.map((category) => {
-      const channels = plan.channels.filter((channel) => channel.categoryKey === category.key);
+    const categoryTree = [...plan.categories].sort((a, b) => a.position - b.position).map((category) => {
+      const channels = plan.channels.filter((channel) => channel.categoryKey === category.key).sort((a, b) => a.position - b.position);
       return `<div class="sb-category"><strong>▾ ${escapeHtml(category.name)}</strong>${channels.map(renderChannel).join("")}</div>`;
     }).join("") + plan.channels.filter((channel) => !channel.categoryKey).map(renderChannel).join("");
     const mappingUI = state.mode === "replace" ? renderMappings(oldRoles, mappingDefaults, plan.roles) : "";
@@ -239,6 +239,7 @@
         <div><strong>${plan.categories.length}</strong><span>Categories</span></div>
         <div><strong>${plan.channels.length}</strong><span>Channels</span></div>
         <div><strong>${oldRoles.length}</strong><span>Existing roles to review</span></div>
+        <div><strong>${oldChannels.length}</strong><span>Existing channels to replace</span></div>
       </div>
       <div class="sb-preview-grid">
         <section><h4>Role hierarchy</h4><div class="sb-role-list">${roleCards || '<p class="sb-muted">No custom roles proposed.</p>'}</div></section>
