@@ -377,6 +377,9 @@ export default async function handler(req, res) {
     console.error("Guild API error:", error);
     return res.status(error.status || 500).json({
       error: error.message || "Failed to retrieve Discord servers",
+      ...(Array.isArray(error.details) && error.details.length
+        ? { details: error.details.map((item) => String(item).slice(0, 300)) }
+        : {})
     });
   }
 }
