@@ -14,7 +14,8 @@
   })[char]);
 
   async function api(action, payload = {}, method = "POST") {
-    const url = new URL("/api/server-builder", window.location.origin);
+    const url = new URL("/api/guilds", window.location.origin);
+    url.searchParams.set("resource", "server-builder");
     url.searchParams.set("action", action);
     if (method === "GET") {
       Object.entries(payload).forEach(([key, value]) => url.searchParams.set(key, String(value ?? "")));
