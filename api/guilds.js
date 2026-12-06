@@ -171,7 +171,7 @@ async function handleServerBuilder(req, res, customer) {
 
   const body = readBuilderBody(req);
   const guildId = String(body.guildId || req.query?.guildId || "").trim();
-  if (!/^\\d{15,22}$/.test(guildId)) return res.status(400).json({ error: "A valid Discord server ID is required." });
+  if (!/^\d{15,22}$/.test(guildId)) return res.status(400).json({ error: "A valid Discord server ID is required." });
   await lookupAdministratorGuild(customer.session?.discordToken, guildId);
 
   if (action === "session") {
