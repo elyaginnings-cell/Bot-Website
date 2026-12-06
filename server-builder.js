@@ -121,7 +121,7 @@
     if (action === "generate") return generatePlan();
     if (action === "refine") return refinePlan();
     if (action === "approve-apply") return requestApplyConfirmation();
-    if (action === "confirm-apply") { state.confirmingApply = false; return approveAndApply(); }
+    if (action === "confirm-apply") { state.confirmingApply = false; return approveAndApply().catch((error) => setStatus(error.message, "error")); }
     if (action === "cancel-apply") { state.confirmingApply = false; renderPlan(); return setStatus("Fresh rebuild cancelled. Nothing was changed.", "info"); }
     if (action === "reset") return resetBuilder();
     if (action === "check-status") return checkExecutionStatus();
@@ -271,7 +271,7 @@
       <div class="sb-danger-note">${state.mode === "replace" ? "FRESH REBUILD: after your final confirmation, eligible existing channels, categories and custom roles will be permanently deleted FIRST, then the new structure will be created. @everyone, managed/bot roles, protected system channels and roles used by protected system channels remain. Members and server-wide settings are untouched. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
       <div class="sb-actions">
         ${state.confirmingApply
-          ? '<div class="sb-apply-confirm"><strong>Final confirmation</strong><p>This permanently deletes the eligible old structure before creating the new one. Continue only if this is the server you intend to wipe.</p><button class="button" type="button" data-action="confirm-apply">Yes, wipe and rebuild</button><button class="button secondary" type="button" data-action="cancel-apply">Cancel</button></div>'
+          ? `<div class="sb-apply-confirm"><strong>Final confirmation</strong><p>${state.mode === "replace" ? "This permanently deletes the eligible old structure before creating the new one. Continue only if this is the server you intend to wipe." : "This creates the proposed structure without deleting existing resources."}</p><button class="button" type="button" data-action="confirm-apply">${state.mode === "replace" ? "Yes, wipe and rebuild" : "Yes, create structure"}</button><button class="button secondary" type="button" data-action="cancel-apply">Cancel</button></div>`
           : '<button class="button" type="button" data-action="approve-apply">Review & apply plan</button>'}
         <button class="button secondary" type="button" data-action="reset">Start over</button>
       </div>`;
