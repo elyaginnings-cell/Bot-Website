@@ -29,8 +29,9 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok && response.status !== 207) {
-      const error = new Error(data.error || "The Server Builder request failed.");
-      error.details = data.details || data.validationErrors || [];
+      const details = Array.isArray(data.details) ? data.details : Array.isArray(data.validationErrors) ? data.validationErrors : [];
+      const error = new Error([data.error || "The Server Builder request failed.", ...details].join(" — "));
+      error.details = details;
       throw error;
     }
     return data;
@@ -111,6 +112,10 @@
     if (event.target.id === "sb-mode") {
       if (state.answers.length || state.sessionId) resetBuilder();
       state.mode = event.target.value;
+    }
+    if (event.target.id === "sb-description") {
+      if (state.answers.length || state.sessionId) resetBuilder();
+      state.description = event.target.value.trim();
     }
   }
 
