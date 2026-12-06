@@ -70,3 +70,97 @@
   border-left-color: #e4a9ff;
   background: rgba(173,112,226,.12);
 }
+
+
+/* Coffee Shop palette: warm cream, espresso brown, and roasted-caramel accents. */
+#server-builder .sb-setup,
+#server-builder .sb-panel {
+  color: #38271d;
+  border: 1px solid #e3d4c1;
+  background: linear-gradient(145deg, #fffaf2, #f5efe5);
+  box-shadow: 0 12px 32px rgba(76, 52, 32, .09), inset 0 1px 0 rgba(255,255,255,.8);
+}
+#server-builder .sb-intro,
+#server-builder .sb-panel-heading,
+#server-builder .sb-field,
+#server-builder .sb-choice,
+#server-builder .sb-role-card,
+#server-builder .sb-channel,
+#server-builder .sb-mapping-row,
+#server-builder .sb-summary-grid,
+#server-builder .sb-report-list {
+  color: #38271d;
+}
+#server-builder .sb-field > span,
+#server-builder .sb-mapping-row label > span,
+#server-builder .sb-intro p,
+#server-builder .sb-panel-heading p,
+#server-builder .sb-footnote,
+#server-builder .sb-summary-grid span,
+#server-builder .sb-role-card small,
+#server-builder .sb-channel small,
+#server-builder .sb-mapping-row small,
+#server-builder .sb-muted,
+#server-builder #sb-status,
+#server-builder .sb-mappings > p,
+#server-builder .sb-role-card p,
+#server-builder .sb-report-row small {
+  color: #766354;
+}
+#server-builder .sb-field select,
+#server-builder .sb-field textarea,
+#server-builder .sb-mapping-row select {
+  color: #38271d;
+  background: #fffaf2;
+  border: 1px solid #d9c5ad;
+}
+#server-builder .sb-field select:focus,
+#server-builder .sb-field textarea:focus,
+#server-builder .sb-mapping-row select:focus {
+  outline: 2px solid rgba(152, 96, 57, .28);
+  border-color: #986039;
+}
+#server-builder .sb-choice {
+  border-color: #e3d4c1;
+  background: rgba(255,255,255,.58);
+}
+#server-builder .sb-choice:has(input:checked) {
+  border-color: #986039;
+  background: rgba(152, 96, 57, .11);
+  box-shadow: 0 0 0 1px rgba(152, 96, 57, .12);
+}
+#server-builder .sb-choice input { accent-color: #986039; }
+#server-builder .sb-summary-grid > div,
+#server-builder .sb-role-card,
+#server-builder .sb-overwrite,
+#server-builder .sb-report-row,
+#server-builder .sb-mapping-row {
+  border-color: #e3d4c1;
+  background: rgba(255,255,255,.55);
+}
+#server-builder .sb-category {
+  border-left-color: #986039;
+  background: rgba(152, 96, 57, .07);
+}
+#server-builder .sb-channel { background: rgba(152, 96, 57, .055); }
+#server-builder .sb-refine { border-top-color: #e3d4c1; }
+#server-builder .sb-preflight-error {
+  color: #8f3434;
+  border-color: rgba(143, 52, 52, .25);
+  background: rgba(143, 52, 52, .06);
+}
+#server-builder .sb-danger-note {
+  color: #6e4a2c;
+  border-left-color: #b9824f;
+  background: rgba(185, 130, 79, .10);
+}
+#server-builder .sb-allow,
+#server-builder #sb-status[data-kind=success],
+#server-builder .sb-preflight-ok { color: #39734f; }
+#server-builder .sb-deny,
+#server-builder #sb-status[data-kind=error] { color: #a13e3e; }
+#server-builder #sb-status[data-kind=warning] { color: #91601e; }
+#server-builder .sb-status-dot[data-status=success] { background: #55956b; }
+#server-builder .sb-status-dot[data-status=failed] { background: #b64c4c; }
+#server-builder .sb-status-dot[data-status=partial],
+#server-builder .sb-status-dot[data-status=skipped] { background: #b9824f; }
