@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 
 test("AI Server Builder uses the authenticated customer server picker", async () => {
   const source = await readFile(new URL("../server-builder.js", import.meta.url), "utf8");
-  assert.match(source, /fetch\("\/api\/user\?resource=customer-servers"/);
+  assert.match(source, /fetch\("\/api\/user"/);
   assert.match(source, /credentials:\s*"include"/);
-  assert.match(source, /Array\.isArray\(data\.servers\)/);
-  assert.match(source, /Array\.isArray\(data\.availableServers\)/);
-  assert.match(source, /server\.permissionValid/);
+  assert.match(source, /Array\.isArray\(profile\.server_access\)/);
+  assert.match(source, /profile\.discord_connected/);
+  assert.match(source, /server\.rank/);
 });
 
 test("Server Builder validates Discord guild IDs as digits", async () => {
@@ -31,4 +31,11 @@ test("AI Server Builder controls do not trigger dashboard unsaved-change prompts
   const source = await readFile(new URL("../script-part1.js", import.meta.url), "utf8");
   assert.match(source, /el\.closest\("#server-builder"\)/);
   assert.match(source, /!el\.closest\("#server-builder"\)/);
+});
+
+test("AI Server Builder reads the exact server list returned by the dashboard profile API", async () => {
+  const source = await readFile(new URL("../server-builder.js", import.meta.url), "utf8");
+  assert.match(source, /profile\.server_access/);
+  assert.match(source, /"server manager"/);
+  assert.doesNotMatch(source, /resource=customer-servers/);
 });
