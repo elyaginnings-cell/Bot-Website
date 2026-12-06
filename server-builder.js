@@ -4,8 +4,8 @@
   window.__aiServerBuilderV1 = true;
 
   const state = {
-    guildId: "", mode: "create", description: "", answers: [],
-    question: null, sessionId: "", plan: null, planHash: "", preflight: null,
+    guildId: "", mode: "replace", description: "", answers: [],
+    question: null, sessionId: "", plan: null, planHash: "", preflight: null, confirmingApply: false,
     roleSuggestions: [], report: null, approvalId: "", executionState: "", busy: false
   };
 
@@ -72,7 +72,7 @@
         </div>
         <div class="sb-setup">
           <div class="sb-field"><span>Selected dashboard server</span><div id="sb-selected-guild" class="sb-selected-guild" role="status">Select a server using the dashboard's Server button.</div></div>
-          <label class="sb-field"><span>Build mode</span><select id="sb-mode"><option value="create">Create structure in an empty/new server</option><option value="replace">Replace existing roles, channels and permissions</option></select></label>
+          <label class="sb-field"><span>Build mode</span><select id="sb-mode"><option value="replace">Fresh rebuild — clear eligible existing structure first</option><option value="create">Add structure without deleting existing resources</option></select></label>
           <label class="sb-field sb-full"><span>Describe the server you want</span><textarea id="sb-description" rows="4" maxlength="8000" placeholder="Example: A cozy gaming community with clear staff roles, game-specific channels, a private staff area, welcome and rules channels, and a simple verification flow."></textarea></label>
           <div class="sb-actions sb-full"><button class="button" id="sb-start" type="button">Start with AI</button><span id="sb-status" role="status" aria-live="polite">Nothing changes on Discord until you explicitly approve the final plan.</span></div>
         </div>
@@ -113,13 +113,13 @@
   }
 
   async function handleClick(event) {
-    const button = event.target.closest("button[data-action]");
+    const button = event.target?.closest?.("button[data-action]");
     if (!button || state.busy) return;
     const action = button.dataset.action;
     if (action === "answer") return submitAnswer();
     if (action === "generate") return generatePlan();
     if (action === "refine") return refinePlan();
-    if (action === "approve-apply") return approveAndApply();
+    if (action === "approve-apply") return requestApplyConfirmation();\n    if (action === "confirm-apply") { state.confirmingApply = false; return approveAndApply(); }\n    if (action === "cancel-apply") { state.confirmingApply = false; renderPlan(); return setStatus("Fresh rebuild cancelled. Nothing was changed.", "info"); }
     if (action === "reset") return resetBuilder();
     if (action === "check-status") return checkExecutionStatus();
   }
@@ -225,9 +225,15 @@
     panel.hidden = false;
     const plan = state.plan;
     const snapshot = state.preflight?.snapshot || { roles: [], channels: [] };
-    const oldRoles = state.mode === "replace" ? (snapshot.roles || []).filter((role) => !role.managed && role.id !== snapshot.id) : [];
-    const oldChannels = state.mode === "replace" ? (snapshot.channels || []).filter((channel) => !channel.isThread) : [];
-    const mappingDefaults = new Map(state.roleSuggestions.map((item) => [item.sourceRoleId, item.targetRoleKey || ""]));
+    const readiness = state.preflight?.readiness;
+    const protectedRoleIds = new Set((readiness?.protectedRoleIds || []).map(String));
+    const protectedChannelIds = new Set((readiness?.protectedChannelIds || []).map(String));
+    const oldRoles = state.mode === "replace" ? (snapshot.roles || []).filter((role) =>
+      !role.managed && role.id !== snapshot.id && !role.protected && !protectedRoleIds.has(String(role.id))
+    ) : [];
+    const oldChannels = state.mode === "replace" ? (snapshot.channels || []).filter((channel) =>
+      !channel.isThread && !channel.protected && !protectedChannelIds.has(String(channel.id))
+    ) : [];
     const roleCards = [...plan.roles].sort((a, b) => b.position - a.position).map((role) => `
       <article class="sb-role-card"><span class="sb-role-dot" style="--role-color:${escapeHtml(role.color)}"></span><div><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${role.permissions.length} permissions</small><p>${role.permissions.length ? role.permissions.map(escapeHtml).join(", ") : "No additional role permissions"}</p></div></article>`).join("");
     const categoryTree = [...plan.categories].sort((a, b) => a.position - b.position).map((category) => {
@@ -245,8 +251,8 @@
         <div><strong>${plan.roles.length}</strong><span>New roles</span></div>
         <div><strong>${plan.categories.length}</strong><span>Categories</span></div>
         <div><strong>${plan.channels.length}</strong><span>Channels</span></div>
-        <div><strong>${oldRoles.length}</strong><span>Existing roles to review</span></div>
-        <div><strong>${oldChannels.length}</strong><span>Existing channels/categories in scope</span></div>
+        <div><strong>${oldRoles.length}</strong><span>Existing roles to remove</span></div>
+        <div><strong>${oldChannels.length}</strong><span>Existing channels/categories to remove</span></div>
       </div>
       <div class="sb-preview-grid">
         <section><h4>Role hierarchy</h4><div class="sb-role-list">${roleCards || '<p class="sb-muted">No custom roles proposed.</p>'}</div></section>
@@ -259,8 +265,13 @@
         <label class="sb-field"><span>Refine this plan with AI</span><textarea id="sb-refinement" rows="2" maxlength="2000" placeholder="Example: Add a private events team area and make the announcement channel read-only for members."></textarea></label>
         <button class="button secondary" type="button" data-action="refine">Regenerate with these changes</button>
       </div>
-      <div class="sb-danger-note">${state.mode === "replace" ? "Replacement deletes eligible old channels and categories and may delete old custom roles after member-role migration succeeds. Protected system resources remain. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
-      <div class="sb-actions"><button class="button" type="button" data-action="approve-apply" ${readiness?.ok ? "" : "disabled"}>Approve exact plan & apply</button><button class="button secondary" type="button" data-action="reset">Start over</button></div>`;
+      <div class="sb-danger-note">${state.mode === "replace" ? "FRESH REBUILD: after your final confirmation, eligible existing channels, categories and custom roles will be permanently deleted FIRST, then the new structure will be created. @everyone, managed/bot roles, protected system channels and roles used by protected system channels remain. Members and server-wide settings are untouched. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
+      <div class="sb-actions">
+        ${state.confirmingApply
+          ? '<div class="sb-apply-confirm"><strong>Final confirmation</strong><p>This permanently deletes the eligible old structure before creating the new one. Continue only if this is the server you intend to wipe.</p><button class="button" type="button" data-action="confirm-apply">Yes, wipe and rebuild</button><button class="button secondary" type="button" data-action="cancel-apply">Cancel</button></div>'
+          : '<button class="button" type="button" data-action="approve-apply">Review & apply plan</button>'}
+        <button class="button secondary" type="button" data-action="reset">Start over</button>
+      </div>`;
     ["sb-mode", "sb-description"].forEach((id) => {
       const field = document.getElementById(id);
       if (field) field.disabled = true;
@@ -296,21 +307,8 @@
   }
 
   function getMigrationChoices() {
-    if (state.mode !== "replace") return { roleMappings: [], unmatchedDecisions: {}, unresolved: false };
-    const panel = document.getElementById("sb-plan-panel");
-    const roleMappings = [];
-    const unmatchedDecisions = {};
-    let unresolved = false;
-    (state.preflight?.snapshot?.roles || []).filter((role) => !role.managed && role.id !== state.preflight.snapshot.id).forEach((role) => {
-      const target = panel.querySelector(`[data-role-map="${CSS.escape(role.id)}"]`)?.value || "";
-      if (target) roleMappings.push({ sourceRoleId: role.id, targetRoleKey: target });
-      else {
-        const decision = panel.querySelector(`[data-unmatched="${CSS.escape(role.id)}"]`)?.value || "";
-        if (!decision) unresolved = true;
-        else unmatchedDecisions[role.id] = decision;
-      }
-    });
-    return { roleMappings, unmatchedDecisions, unresolved };
+    // Fresh rebuilds intentionally remove eligible old roles rather than migrate assignments.
+    return { roleMappings: [], unmatchedDecisions: {}, unresolved: false };
   }
 
   function canonicalize(value) {
@@ -343,17 +341,23 @@
     }
   }
 
+  function requestApplyConfirmation() {
+    const readiness = state.preflight?.readiness;
+    if (!readiness?.ok) {
+      const reasons = readiness?.errors?.length ? readiness.errors.join(" · ") : "Preflight could not verify the bot's permissions.";
+      return setStatus("Cannot apply yet: " + reasons, "warning");
+    }
+    state.confirmingApply = true;
+    renderPlan();
+    setStatus("Review the destructive-action warning, then confirm the rebuild.", "warning");
+  }
+
   async function approveAndApply() {
     const readiness = state.preflight?.readiness;
-    if (!readiness?.ok) return setStatus("Bot preflight must pass before approval.", "warning");
+    if (!readiness?.ok) return setStatus("Cannot apply yet: " + (readiness?.errors || ["Bot preflight must pass."]).join(" · "), "warning");
     const migration = getMigrationChoices();
-    if (migration.unresolved) return setStatus("Choose a mapping or an explicit leave/remove decision for every existing custom role.", "warning");
     const approvedPlan = { ...state.plan, roleMappings: migration.roleMappings };
     const finalHash = await hashPlan(approvedPlan);
-    const warning = state.mode === "replace"
-      ? "This will replace roles, categories, channels and permissions in " + selectedGuildName() + ". Old channels/categories and eligible custom roles may be permanently deleted. Continue?"
-      : "This will create the proposed roles, categories, channels and permissions in " + selectedGuildName() + ". Continue?";
-    if (!window.confirm(warning)) return;
     setBusy(true);
     setStatus("Recording approval for this exact plan revision…");
     try {
