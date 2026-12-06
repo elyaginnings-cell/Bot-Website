@@ -51,7 +51,7 @@
     state.busy = value;
     const page = document.getElementById("server-builder");
     if (page) page.classList.toggle("sb-busy", value);
-    page?.querySelectorAll("button").forEach((button) => {
+    page?.querySelectorAll("button,input,select,textarea").forEach((button) => {
       if (button.hasAttribute("data-keep-enabled")) return;
       if (value) { if (button.dataset.wasDisabled === undefined) button.dataset.wasDisabled = button.disabled ? "1" : "0"; button.disabled = true; }
       else if (button.dataset.wasDisabled !== undefined) { button.disabled = button.dataset.wasDisabled === "1"; delete button.dataset.wasDisabled; }
