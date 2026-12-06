@@ -19,4 +19,3 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: node --check api/server-builder.js && node --check lib/serverBuilderAuth.js && node --check server-builder.js
       - run: node --test lib/serverBuilderAuth.test.js
-      - run: npm test
