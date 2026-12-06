@@ -88,42 +88,32 @@
 
   async function loadGuilds() {
     try {
-      // Use the exact same authenticated server source as the working customer server picker.
-      // Include already-connected servers as well as servers that are available to connect.
-      const response = await fetch("/api/user?resource=customer-servers", {
+      // Match the dashboard's working server picker: the authenticated profile endpoint.
+      const response = await fetch("/api/user", {
         method: "GET",
         credentials: "include",
         cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Could not load your Discord servers.");
+      if (!response.ok || !data.authenticated) {
+        throw new Error(data.error || "Could not load your signed-in Discord profile.");
+      }
 
-      const connected = (Array.isArray(data.servers) ? data.servers : [])
-        .filter((server) => server.permissionValid && ["owner", "administrator", "manager"].includes(String(server.accessLevel || "").toLowerCase()))
-        .map((server) => ({
-          id: String(server.guild_id),
-          name: String(server.guild_name || server.guildName || "Discord server"),
-          icon: server.icon || null
-        }));
-      const available = (Array.isArray(data.availableServers) ? data.availableServers : [])
-        .filter((server) => ["owner", "administrator", "manager"].includes(String(server.accessLevel || "").toLowerCase()))
-        .map((server) => ({
-          id: String(server.id),
-          name: String(server.name || "Discord server"),
-          icon: server.icon || null
-        }));
-      const byId = new Map();
-      [...connected, ...available].forEach((guild) => byId.set(guild.id, guild));
-      state.guilds = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+      const profile = data.user || {};
+      const access = Array.isArray(profile.server_access) ? profile.server_access : [];
+      state.guilds = access
+        .filter((server) => ["owner", "administrator", "server manager"].includes(String(server.rank || "").toLowerCase()))
+        .map((server) => ({ id: String(server.id), name: String(server.name || "Discord server") }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 
       const select = document.getElementById("sb-guild");
       if (!select) return;
       select.innerHTML = '<option value="">Choose an Administrator-access server…</option>' +
         state.guilds.map((guild) => `<option value="${escapeHtml(guild.id)}">${escapeHtml(guild.name)}</option>`).join("");
       if (!state.guilds.length) {
-        const message = data.discordConnected === false
-          ? "Connect Discord in your customer settings to load servers for the AI Builder."
-          : "No connected servers with Discord Administrator permission were found.";
+        const message = profile.discord_connected === false
+          ? "Your website account is signed in, but Discord is not connected to this session. Use the Discord connection control in your profile."
+          : "No servers with Owner, Administrator, or Server Manager access were returned by your Discord profile.";
         setStatus(message, "warning");
       }
     } catch (error) {
