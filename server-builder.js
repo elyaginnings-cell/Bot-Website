@@ -104,8 +104,14 @@
   }
 
   function handleChange(event) {
-    if (event.target.id === "sb-guild") state.guildId = event.target.value;
-    if (event.target.id === "sb-mode") state.mode = event.target.value;
+    if (event.target.id === "sb-guild") {
+      if (state.answers.length || state.sessionId) resetBuilder();
+      state.guildId = event.target.value;
+    }
+    if (event.target.id === "sb-mode") {
+      if (state.answers.length || state.sessionId) resetBuilder();
+      state.mode = event.target.value;
+    }
   }
 
   async function handleClick(event) {
@@ -255,7 +261,11 @@
         <button class="button secondary" type="button" data-action="refine">Regenerate with these changes</button>
       </div>
       <div class="sb-danger-note">${state.mode === "replace" ? "Replacement deletes eligible old channels and categories and may delete old custom roles after member-role migration succeeds. Protected system resources remain. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
-      <div class="sb-actions"><button class="button" type="button" data-action="approve-apply" ${readiness?.ok ? "" : "disabled"}>Approve exact plan & apply</button><button class="button secondary" type="button" data-action="reset">Start over</button></div>`;
+      <div class="sb-actions"><button class="button" type="button" data-action="approve-apply" ${readiness?.ok ? "" : "disabled"}>Approve exact plan & apply</button><button class="button secondary" type="button" data-action="reset">Start over</button></div>`
+    ["sb-guild", "sb-mode", "sb-description"].forEach((id) => {
+      const field = document.getElementById(id);
+      if (field) field.disabled = true;
+    });;
   }
 
   function renderChannel(channel) {
@@ -454,6 +464,7 @@
     state.report = null;
     state.approvalId = "";
     state.executionState = "";
+    ["sb-guild", "sb-mode", "sb-description"].forEach((id) => { const field = document.getElementById(id); if (field) field.disabled = false; });
     document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
