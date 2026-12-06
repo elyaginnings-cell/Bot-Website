@@ -386,7 +386,7 @@
     if (!panel || !state.report) return;
     panel.hidden = false;
     const applyButton = document.querySelector("#sb-plan-panel [data-action=approve-apply]");
-    if (applyButton) applyButton.disabled = true;
+    if (applyButton) { applyButton.disabled = true; applyButton.dataset.wasDisabled = "1"; }
     panel.innerHTML = `
       <div class="sb-panel-heading"><span class="eyebrow">EXECUTION REPORT</span><h3>${state.report.ok ? "Server structure applied" : "Partial execution — review required"}</h3><p>${escapeHtml(state.report.summary)}</p></div>
       <div class="sb-report-list">${(state.report.operations || []).map((item) => `
