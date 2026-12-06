@@ -19,3 +19,14 @@ test("AI Server Builder controls do not trigger dashboard unsaved-change prompts
   const source = await readFile(new URL("../script-part1.js", import.meta.url), "utf8");
   assert.match(source, /el\.closest\("#server-builder"\)/);
 });
+
+
+test("Server Builder apply uses a visible inline confirmation and reports preflight blockers", async () => {
+  const source = await readFile(new URL("../server-builder.js", import.meta.url), "utf8");
+  assert.match(source, /function requestApplyConfirmation\(\)/);
+  assert.match(source, /data-action="approve-apply"/);
+  assert.match(source, /data-action="confirm-apply"/);
+  assert.match(source, /Cannot apply yet:/);
+  assert.doesNotMatch(source, /window\.confirm/);
+  assert.doesNotMatch(source, /data-action="approve-apply"[^>]*disabled/);
+});
