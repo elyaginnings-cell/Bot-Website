@@ -1,0 +1,22 @@
+name: Dashboard tests
+
+on:
+  push:
+    branches: [main, feat/ai-server-builder]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --check api/server-builder.js && node --check lib/serverBuilderAuth.js
+      - run: node --test lib/serverBuilderAuth.test.js
+      - run: npm test
