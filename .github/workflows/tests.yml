@@ -17,5 +17,5 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
-      - run: node --check api/server-builder.js && node --check lib/serverBuilderAuth.js && node --check server-builder.js
+      - run: node --check api/guilds.js && node --check lib/serverBuilderAuth.js && node --check server-builder.js
       - run: node --test lib/serverBuilderAuth.test.js
