@@ -21,3 +21,14 @@ test("Server Builder validates Discord guild IDs as digits", async () => {
   assert.doesNotMatch(route, /\/\^\\\\d\{15,22\}\$\//);
   assert.doesNotMatch(auth, /\/\^\\\\d\{15,22\}\$\//);
 });
+
+test("AI Server Builder accepts manager-level access like the customer picker", async () => {
+  const source = await readFile(new URL("../server-builder.js", import.meta.url), "utf8");
+  assert.match(source, /\["owner", "administrator", "manager"\]/);
+});
+
+test("AI Server Builder controls do not trigger dashboard unsaved-change prompts", async () => {
+  const source = await readFile(new URL("../script-part1.js", import.meta.url), "utf8");
+  assert.match(source, /el\.closest\("#server-builder"\)/);
+  assert.match(source, /!el\.closest\("#server-builder"\)/);
+});
