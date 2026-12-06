@@ -6,7 +6,7 @@
   const state = {
     guilds: [], guildId: "", mode: "create", description: "", answers: [],
     question: null, sessionId: "", plan: null, planHash: "", preflight: null,
-    roleSuggestions: [], report: null, busy: false
+    roleSuggestions: [], report: null, approvalId: "", busy: false
   };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -337,16 +337,29 @@
     setBusy(true);
     setStatus("Recording approval for this exact plan revision…");
     try {
-      const approval = await api("approve", {
-        guildId: state.guildId, sessionId: state.sessionId, planHash: finalHash,
-        roleMappings: migration.roleMappings, unmatchedDecisions: migration.unmatchedDecisions
-      });
-      if (approval.planHash !== finalHash) throw new Error("The approved plan hash did not match the preview.");
+      if (!state.approvalId) {
+        const approval = await api("approve", {
+          guildId: state.guildId, sessionId: state.sessionId, planHash: finalHash,
+          roleMappings: migration.roleMappings, unmatchedDecisions: migration.unmatchedDecisions
+        });
+        if (approval.planHash !== finalHash) throw new Error("The approved plan hash did not match the preview.");
+        state.approvalId = approval.approvalId;
+      }
       setStatus("Approval recorded. Applying the approved structure…");
-      const result = await api("execute", {
-        guildId: state.guildId, sessionId: state.sessionId,
-        planHash: finalHash, approvalId: approval.approvalId
-      });
+      let result;
+      try {
+        result = await api("execute", {
+          guildId: state.guildId, sessionId: state.sessionId,
+          planHash: finalHash, approvalId: state.approvalId
+        });
+      } catch (executionError) {
+        const saved = await api("session", { guildId: state.guildId, sessionId: state.sessionId }, "GET").catch(() => null);
+        if (saved?.session?.report) result = { ok: saved.session.report.ok, report: saved.session.report };
+        else if (saved?.session?.state === "approved" && saved.session.approvalId) {
+          state.approvalId = saved.session.approvalId;
+          throw new Error("Approval is saved, but execution could not be confirmed. Press apply again to resume safely.");
+        } else throw executionError;
+      }
       state.report = result.report;
       renderReport();
       setStatus(result.report?.summary || "Execution finished. Review the operation report.", result.ok ? "success" : "warning");
@@ -374,6 +387,7 @@
     state.plan = null;
     state.preflight = null;
     state.report = null;
+    state.approvalId = "";
     document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
