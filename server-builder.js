@@ -213,7 +213,7 @@
     panel.hidden = false;
     const plan = state.plan;
     const snapshot = state.preflight?.snapshot || { roles: [], channels: [] };
-    const oldRoles = (snapshot.roles || []).filter((role) => !role.managed && role.id !== snapshot.id);
+    const oldRoles = state.mode === "replace" ? (snapshot.roles || []).filter((role) => !role.managed && role.id !== snapshot.id) : [];
     const mappingDefaults = new Map(state.roleSuggestions.map((item) => [item.sourceRoleId, item.targetRoleKey || ""]));
     const roleCards = plan.roles.map((role) => `
       <article class="sb-role-card"><span class="sb-role-dot" style="--role-color:${escapeHtml(role.color)}"></span><div><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${role.permissions.length} permissions</small><p>${role.permissions.length ? role.permissions.map(escapeHtml).join(", ") : "No additional role permissions"}</p></div></article>`).join("");
