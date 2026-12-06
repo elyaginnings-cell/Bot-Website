@@ -99,14 +99,14 @@
       if (!response.ok) throw new Error(data.error || "Could not load your Discord servers.");
 
       const connected = (Array.isArray(data.servers) ? data.servers : [])
-        .filter((server) => server.permissionValid && ["owner", "administrator"].includes(String(server.accessLevel || "").toLowerCase()))
+        .filter((server) => server.permissionValid && ["owner", "administrator", "manager"].includes(String(server.accessLevel || "").toLowerCase()))
         .map((server) => ({
           id: String(server.guild_id),
           name: String(server.guild_name || server.guildName || "Discord server"),
           icon: server.icon || null
         }));
       const available = (Array.isArray(data.availableServers) ? data.availableServers : [])
-        .filter((server) => ["owner", "administrator"].includes(String(server.accessLevel || "").toLowerCase()))
+        .filter((server) => ["owner", "administrator", "manager"].includes(String(server.accessLevel || "").toLowerCase()))
         .map((server) => ({
           id: String(server.id),
           name: String(server.name || "Discord server"),
