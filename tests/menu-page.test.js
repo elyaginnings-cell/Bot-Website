@@ -27,5 +27,5 @@ test("menu navigation preserves the existing showSection handler", () => {
 });
 
 test("dashboard loads the restored menu script with a fresh cache version", () => {
-  assert.match(shell, /dashboard-menu-page\.js\?v=5/);
+  assert.match(shell, /dashboard-menu-page\.js\?v=9/);
 });

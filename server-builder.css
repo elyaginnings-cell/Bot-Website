@@ -164,3 +164,29 @@
 #server-builder .sb-status-dot[data-status=failed] { background: #b64c4c; }
 #server-builder .sb-status-dot[data-status=partial],
 #server-builder .sb-status-dot[data-status=skipped] { background: #b9824f; }
+
+
+/* Inline destructive-action confirmation for the Server Builder. */
+#server-builder .sb-apply-confirm {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #c58b57;
+  border-radius: 10px;
+  background: #fff3df;
+  color: #5b3920;
+}
+#server-builder .sb-apply-confirm p {
+  margin: 0;
+  color: #765238;
+  line-height: 1.45;
+}
+#server-builder .sb-apply-confirm button {
+  justify-self: start;
+}
+#server-builder .sb-role-list {
+  max-height: 620px;
+  overflow: auto;
+  padding-right: 4px;
+}
