@@ -240,8 +240,7 @@
       const channels = plan.channels.filter((channel) => channel.categoryKey === category.key).sort((a, b) => a.position - b.position);
       return `<div class="sb-category"><strong>▾ ${escapeHtml(category.name)}</strong>${channels.map(renderChannel).join("")}</div>`;
     }).join("") + plan.channels.filter((channel) => !channel.categoryKey).map(renderChannel).join("");
-    const mappingUI = state.mode === "replace" ? renderMappings(oldRoles, mappingDefaults, plan.roles) : "";
-    const readiness = state.preflight?.readiness;
+    const mappingUI = "";
     const preflightHtml = readiness?.ok
       ? '<p class="sb-preflight-ok">Bot preflight passed. The bot can manage the proposed structure.</p>'
       : `<div class="sb-preflight-error"><strong>Preflight needs attention</strong><ul>${(readiness?.errors || ["Preflight could not be completed."]).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>`;
