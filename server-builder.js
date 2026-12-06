@@ -119,7 +119,8 @@
     if (action === "answer") return submitAnswer();
     if (action === "generate") return generatePlan();
     if (action === "refine") return refinePlan();
-    if (action === "approve-apply") return requestApplyConfirmation();\n    if (action === "confirm-apply") { state.confirmingApply = false; return approveAndApply(); }\n    if (action === "cancel-apply") { state.confirmingApply = false; renderPlan(); return setStatus("Fresh rebuild cancelled. Nothing was changed.", "info"); }
+    if (action === "approve-apply") return requestApplyConfirmation();
+    if (action === "confirm-apply") { state.confirmingApply = false; return approveAndApply(); }\n    if (action === "cancel-apply") { state.confirmingApply = false; renderPlan(); return setStatus("Fresh rebuild cancelled. Nothing was changed.", "info"); }
     if (action === "reset") return resetBuilder();
     if (action === "check-status") return checkExecutionStatus();
   }
