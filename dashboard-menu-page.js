@@ -19,10 +19,17 @@ function ensureButton(){
  var b=document.createElement("button");b.type="button";b.id="dashboard-see-menu";b.className="button secondary dashboard-see-menu";b.textContent="See Menu";b.addEventListener("click",()=>show(activeId()==="menu"?"overview":"menu"));actions.insertBefore(b,actions.firstChild)
 }
 function ensureSection(){
- var host=contentHost();if(!host||$("menu"))return;
- var section=document.createElement("section");section.id="menu";section.className="page-section cafe-menu-page";
- section.innerHTML='<div class="page-heading"><span class="eyebrow">FRESH FROM THE COUNTER</span><h2>The Menu</h2><p>Browse the stations in your Coffee Shop. Choose a category to open its configuration workspace.</p></div><div class="cafe-menu-page-groups" id="cafe-menu-page-groups"></div><div class="cafe-menu-page-footer"><button class="button" type="button" data-menu-home>← Back Home</button></div>';
- var overview=$("overview");if(overview&&overview.nextSibling)host.insertBefore(section,overview.nextSibling);else host.appendChild(section)
+ var host=contentHost();if(!host)return;
+ if(!$("menu")){
+  var section=document.createElement("section");section.id="menu";section.className="page-section cafe-menu-page";
+  section.innerHTML='<div class="page-heading"><span class="eyebrow">FRESH FROM THE COUNTER</span><h2>The Menu</h2><p>Browse the stations in your Coffee Shop. Choose a category to open its configuration workspace.</p></div><div class="cafe-menu-page-groups" id="cafe-menu-page-groups"></div><div class="cafe-menu-page-footer"><button class="button" type="button" data-menu-home>← Back Home</button></div>';
+  var overview=$("overview");if(overview&&overview.nextSibling)host.insertBefore(section,overview.nextSibling);else host.appendChild(section);
+ }
+ if(!$("server-builder")){
+  var builder=document.createElement("section");builder.id="server-builder";builder.className="page-section ai-server-builder-page";
+  builder.innerHTML='<div class="page-heading"><span class="eyebrow">AI & AUTOMATION</span><h2>AI Server Builder</h2><p>Design a complete Discord server from a plain-language description. Review the structure and permissions before anything is changed.</p></div><div class="card form-card wide settings-panel"><span class="eyebrow">SERVER ARCHITECT</span><h2>Your server, planned with AI.</h2><p>The builder workspace is being connected to the dedicated planning engine. It will let you describe your community, refine the proposed roles and channels, and review the full plan before approval.</p><p class="form-hint">No server changes happen while you are designing or previewing a plan.</p></div>';
+  host.appendChild(builder);
+ }
 }
 function buildMenu(){
  var root=$("cafe-menu-page-groups"),nav=$("dashboard-navigation");if(!root||!nav)return;
@@ -54,6 +61,8 @@ function buildMenu(){
   groups[category].push(item);
  });
 
+ // AI Server Builder is a first-class menu destination, not a sidebar setting.
+ groups["AI & Automation"].push({id:"server-builder",label:"AI Server Builder",icon:"🪄",desc:"Design and preview a complete Discord server with AI"});
  // System Controls belongs in the Workspace menu, not the sidebar rail.
  groups["Workspace"].push({id:"systems",label:"System Controls",icon:"🎛️",desc:"Open System Controls"});
  var serverView=$("nav-server-view");
