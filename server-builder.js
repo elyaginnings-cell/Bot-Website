@@ -164,6 +164,7 @@
     }
     state.question = data;
     renderQuestion();
+    setStatus("Question ready — choose an answer to continue.", "success");
   }
 
   function renderQuestion() {
