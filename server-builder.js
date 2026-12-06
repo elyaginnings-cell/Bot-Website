@@ -81,7 +81,8 @@
         <section id="sb-report-panel" class="sb-panel" hidden></section>
         <div class="sb-footnote">Requires Discord Administrator permission. This builder changes roles, categories, channels and permissions only; it does not change server-wide verification settings, integrations, bots, messages or welcome automation. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
       </div>`;
-    root.addEventListener("click", handleClick);
+    // Capture clicks before dashboard-level handlers can swallow dynamic builder actions.
+    root.addEventListener("click", handleClick, true);
     root.addEventListener("change", handleChange);
     window.addEventListener("dashboard:server-changed", syncSelectedGuild);
     syncSelectedGuild();
@@ -113,8 +114,15 @@
   }
 
   async function handleClick(event) {
-    const button = event.target.closest("button[data-action]");
-    if (!button || state.busy) return;
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const button = target?.closest("button[data-action]");
+    if (!button || !document.getElementById("server-builder")?.contains(button)) return;
+    if (state.busy) {
+      setStatus("The builder is still processing the previous action. Wait for its status to finish.", "warning");
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
     const action = button.dataset.action;
     if (action === "answer") return submitAnswer();
     if (action === "generate") return generatePlan();
