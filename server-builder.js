@@ -219,8 +219,9 @@
     const plan = state.plan;
     const snapshot = state.preflight?.snapshot || { roles: [], channels: [] };
     const oldRoles = state.mode === "replace" ? (snapshot.roles || []).filter((role) => !role.managed && role.id !== snapshot.id) : [];
+    const oldChannels = state.mode === "replace" ? (snapshot.channels || []).filter((channel) => !channel.isThread) : [];
     const mappingDefaults = new Map(state.roleSuggestions.map((item) => [item.sourceRoleId, item.targetRoleKey || ""]));
-    const roleCards = plan.roles.map((role) => `
+    const roleCards = [...plan.roles].sort((a, b) => b.position - a.position).map((role) => `
       <article class="sb-role-card"><span class="sb-role-dot" style="--role-color:${escapeHtml(role.color)}"></span><div><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${role.permissions.length} permissions</small><p>${role.permissions.length ? role.permissions.map(escapeHtml).join(", ") : "No additional role permissions"}</p></div></article>`).join("");
     const categoryTree = plan.categories.map((category) => {
       const channels = plan.channels.filter((channel) => channel.categoryKey === category.key);
