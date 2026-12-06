@@ -6,7 +6,7 @@
   const state = {
     guilds: [], guildId: "", mode: "create", description: "", answers: [],
     question: null, sessionId: "", plan: null, planHash: "", preflight: null,
-    roleSuggestions: [], report: null, approvalId: "", busy: false
+    roleSuggestions: [], report: null, approvalId: "", executionState: "", busy: false
   };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -117,6 +117,7 @@
     if (action === "refine") return refinePlan();
     if (action === "approve-apply") return approveAndApply();
     if (action === "reset") return resetBuilder();
+    if (action === "check-status") return checkExecutionStatus();
   }
 
   async function startPlanning() {
@@ -128,6 +129,7 @@
     state.answers = [];
     state.sessionId = "";
     state.approvalId = "";
+    state.executionState = "";
     state.plan = null;
     state.report = null;
     document.getElementById("sb-plan-panel").hidden = true;
@@ -319,6 +321,7 @@
     state.plan = null;
     state.sessionId = "";
     state.approvalId = "";
+    state.executionState = "";
     state.preflight = null;
     setBusy(true);
     setStatus("Regenerating the plan with your changes…");
@@ -361,12 +364,18 @@
       } catch (executionError) {
         const saved = await api("session", { guildId: state.guildId, sessionId: state.sessionId }, "GET").catch(() => null);
         if (saved?.session?.report) result = { ok: saved.session.report.ok, report: saved.session.report };
-        else if (saved?.session?.state === "approved" && saved.session.approvalId) {
+        else if (saved?.session?.state === "executing") {
+          state.executionState = "executing";
+          renderExecutionPending();
+          setStatus("Discord changes are still being applied. Do not submit another build; check the status below.", "warning");
+          return;
+        } else if (saved?.session?.state === "approved" && saved.session.approvalId) {
           state.approvalId = saved.session.approvalId;
           throw new Error("Approval is saved, but execution could not be confirmed. Press apply again to resume safely.");
         } else throw executionError;
       }
       state.report = result.report;
+      state.executionState = result.report?.ok ? "complete" : "partial";
       renderReport();
       setStatus(result.report?.summary || "Execution finished. Review the operation report.", result.ok ? "success" : "warning");
     } catch (error) {
@@ -374,6 +383,10 @@
       if (saved?.session?.state === "approved" && saved.session.approvalId) {
         state.approvalId = saved.session.approvalId;
         setStatus("Approval was saved. Press apply again to resume the approved plan.", "warning");
+      } else if (saved?.session?.state === "executing") {
+        state.executionState = "executing";
+        renderExecutionPending();
+        setStatus("Discord changes are still being applied. Check the status below; do not start another build.", "warning");
       } else if (saved?.session?.report) {
         state.report = saved.session.report;
         renderReport();
@@ -382,6 +395,42 @@
     } finally {
       setBusy(false);
     }
+  }
+
+  async function checkExecutionStatus() {
+    if (!state.sessionId || !state.guildId || state.busy) return;
+    setBusy(true);
+    try {
+      const saved = await api("session", { guildId: state.guildId, sessionId: state.sessionId }, "GET");
+      if (saved.session?.report) {
+        state.report = saved.session.report;
+        state.executionState = state.report.ok ? "complete" : "partial";
+        renderReport();
+        setStatus(state.report.summary || "Execution finished. Review the report.", state.report.ok ? "success" : "warning");
+      } else if (saved.session?.state === "executing") {
+        state.executionState = "executing";
+        renderExecutionPending();
+        setStatus("Still processing. No second execution was started.", "warning");
+      } else if (saved.session?.state === "approved") {
+        state.approvalId = saved.session.approvalId || state.approvalId;
+        setStatus("Approval is saved and waiting to execute. Press apply to continue.", "warning");
+      } else {
+        setStatus("No completed execution report is available yet.", "info");
+      }
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderExecutionPending() {
+    const panel = document.getElementById("sb-report-panel");
+    if (!panel) return;
+    panel.hidden = false;
+    panel.innerHTML = `
+      <div class="sb-panel-heading"><span class="eyebrow">EXECUTION IN PROGRESS</span><h3>Discord is applying the approved plan.</h3><p>Do not submit another build. Check this session for the final operation report.</p></div>
+      <button class="button secondary" type="button" data-action="check-status">Check execution status</button>`;
   }
 
   function renderReport() {
@@ -404,6 +453,7 @@
     state.preflight = null;
     state.report = null;
     state.approvalId = "";
+    state.executionState = "";
     document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
