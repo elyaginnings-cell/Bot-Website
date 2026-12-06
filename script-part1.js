@@ -160,6 +160,8 @@ function dashboardDraftValue() {
   const activeSection = document.querySelector(".page-section.active");
   if (activeSection) {
     activeSection.querySelectorAll("input,select,textarea").forEach((el, index) => {
+      // AI Server Builder controls are transient workflow inputs, not dashboard config drafts.
+      if (el.closest("#server-builder")) return;
       if (["button","submit","hidden"].includes(el.type)) return;
       const key = el.id || (el.dataset && el.dataset.sysKey ? "system:" + el.dataset.sysKey :
         el.name ? "name:" + el.name : "field:" + index);
@@ -173,7 +175,7 @@ function dashboardDraftValue() {
   }
   if (activeSection) {
     activeSection.querySelectorAll(".level-roles-list,[id$='-list'],[id$='-cats']").forEach((node) => {
-      if (!node.id || node.closest(".feature-summary-panel")) return;
+      if (!node.id || node.closest(".feature-summary-panel") || node.closest("#server-builder")) return;
       values.push(["collection:" + node.id, (node.innerText || node.textContent || "").replace(/\\s+/g, " ").trim()]);
     });
   }
@@ -186,7 +188,7 @@ function dashboardDraftIsDirty() {
   const section = dashboardDraftSection();
   const activeSection = document.querySelector(".page-section.active");
   const hasSystemToggle = !!activeSection?.querySelector("input[data-sys-key]");
-  const hasEditableFields = !!activeSection?.querySelector("input:not([type=button]):not([type=submit]):not([type=hidden]),select,textarea");
+  const hasEditableFields = !!Array.from(activeSection?.querySelectorAll("input:not([type=button]):not([type=submit]):not([type=hidden]),select,textarea") || []).some((el) => !el.closest("#server-builder"));
   if (!DASHBOARD_DRAFT_FIELDS[section] && !hasSystemToggle && !hasEditableFields) return false;
   const current = dashboardDraftValue();
   // Keep a separate baseline per tab so changing tabs cannot look like an edit.
