@@ -106,7 +106,7 @@
 
   function handleChange(event) {
     if (event.target.id === "sb-guild") {
-      if (state.answers.length || state.sessionId) resetBuilder();
+      if (state.answers.length || state.sessionId || state.question) resetBuilder();
       state.guildId = event.target.value;
     }
     if (event.target.id === "sb-mode") {
