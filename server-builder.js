@@ -78,7 +78,7 @@
         <section id="sb-question-panel" class="sb-panel" hidden></section>
         <section id="sb-plan-panel" class="sb-panel" hidden></section>
         <section id="sb-report-panel" class="sb-panel" hidden></section>
-        <div class="sb-footnote">Requires Discord Administrator permission. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
+        <div class="sb-footnote">Requires Discord Administrator permission. This builder changes roles, categories, channels and permissions only; it does not change server-wide verification settings, integrations, bots, messages or welcome automation. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
       </div>`;
     root.addEventListener("click", handleClick);
     root.addEventListener("change", handleChange);
