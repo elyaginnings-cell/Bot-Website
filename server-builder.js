@@ -241,7 +241,7 @@
         <div><strong>${plan.categories.length}</strong><span>Categories</span></div>
         <div><strong>${plan.channels.length}</strong><span>Channels</span></div>
         <div><strong>${oldRoles.length}</strong><span>Existing roles to review</span></div>
-        <div><strong>${oldChannels.length}</strong><span>Existing channels to replace</span></div>
+        <div><strong>${oldChannels.length}</strong><span>Existing channels/categories in scope</span></div>
       </div>
       <div class="sb-preview-grid">
         <section><h4>Role hierarchy</h4><div class="sb-role-list">${roleCards || '<p class="sb-muted">No custom roles proposed.</p>'}</div></section>
@@ -254,7 +254,7 @@
         <label class="sb-field"><span>Refine this plan with AI</span><textarea id="sb-refinement" rows="2" maxlength="2000" placeholder="Example: Add a private events team area and make the announcement channel read-only for members."></textarea></label>
         <button class="button secondary" type="button" data-action="refine">Regenerate with these changes</button>
       </div>
-      <div class="sb-danger-note">${state.mode === "replace" ? "Replacement removes old channels and categories and may delete old custom roles after member-role migration succeeds. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
+      <div class="sb-danger-note">${state.mode === "replace" ? "Replacement deletes eligible old channels and categories and may delete old custom roles after member-role migration succeeds. Protected system resources remain. Discord deletions cannot be rolled back." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
       <div class="sb-actions"><button class="button" type="button" data-action="approve-apply" ${readiness?.ok ? "" : "disabled"}>Approve exact plan & apply</button><button class="button secondary" type="button" data-action="reset">Start over</button></div>`;
   }
 
