@@ -125,6 +125,8 @@
     if (!state.guildId) return setStatus("Choose a Discord server first.", "warning");
     if (!state.description) return setStatus("Describe the community you want to build first.", "warning");
     state.answers = [];
+    state.sessionId = "";
+    state.approvalId = "";
     state.plan = null;
     state.report = null;
     document.getElementById("sb-plan-panel").hidden = true;
@@ -313,6 +315,7 @@
     state.description += "\n\nAdministrator refinement: " + refinement;
     state.plan = null;
     state.sessionId = "";
+    state.approvalId = "";
     state.preflight = null;
     setBusy(true);
     setStatus("Regenerating the plan with your changes…");
@@ -364,7 +367,15 @@
       renderReport();
       setStatus(result.report?.summary || "Execution finished. Review the operation report.", result.ok ? "success" : "warning");
     } catch (error) {
-      setStatus(error.message, "error");
+      const saved = state.sessionId ? await api("session", { guildId: state.guildId, sessionId: state.sessionId }, "GET").catch(() => null) : null;
+      if (saved?.session?.state === "approved" && saved.session.approvalId) {
+        state.approvalId = saved.session.approvalId;
+        setStatus("Approval was saved. Press apply again to resume the approved plan.", "warning");
+      } else if (saved?.session?.report) {
+        state.report = saved.session.report;
+        renderReport();
+        setStatus(state.report.summary || "Execution finished. Review the report.", state.report.ok ? "success" : "warning");
+      } else setStatus(error.message, "error");
     } finally {
       setBusy(false);
     }
@@ -374,6 +385,8 @@
     const panel = document.getElementById("sb-report-panel");
     if (!panel || !state.report) return;
     panel.hidden = false;
+    const applyButton = document.querySelector("#sb-plan-panel [data-action=approve-apply]");
+    if (applyButton) applyButton.disabled = true;
     panel.innerHTML = `
       <div class="sb-panel-heading"><span class="eyebrow">EXECUTION REPORT</span><h3>${state.report.ok ? "Server structure applied" : "Partial execution — review required"}</h3><p>${escapeHtml(state.report.summary)}</p></div>
       <div class="sb-report-list">${(state.report.operations || []).map((item) => `
