@@ -286,7 +286,7 @@
     return `<section class="sb-mappings"><h4>Review existing member roles</h4><p>Choose a new role for each old role, or explicitly decide to leave it untouched or remove it and its assignments. Suggestions are not applied automatically.</p>
       ${oldRoles.map((role) => {
         const suggested = defaults.get(role.id) || "";
-        return `<div class="sb-mapping-row"><div><strong>${escapeHtml(role.name)}</strong><small>Position ${role.position} · ${role.permissions?.length || 0} permissions</small></div>
+        return `<div class="sb-mapping-row"><div><strong>${escapeHtml(role.name)}</strong><small>Position ${role.position} · ${role.permissions?.length || 0} permissions</small>${role.permissions?.includes("Administrator") ? '<small class="sb-admin-warning">Administrator permission — mapping this role would remove that privilege</small>' : ""}</div>
           <label><span>New role</span><select data-role-map="${escapeHtml(role.id)}"><option value="">No mapping</option>${proposedRoles.map((target) => `<option value="${escapeHtml(target.key)}" ${suggested === target.key ? "selected" : ""}>${escapeHtml(target.name)}</option>`).join("")}</select></label>
           <label><span>If unmapped</span><select data-unmatched="${escapeHtml(role.id)}"><option value="">Choose…</option><option value="leave">Leave role and assignments untouched</option><option value="remove">Remove role and its assignments</option></select></label>
         </div>`;
