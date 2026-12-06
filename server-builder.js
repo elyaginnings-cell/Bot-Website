@@ -115,6 +115,7 @@
   async function handleClick(event) {
     const button = event.target?.closest?.("button[data-action]");
     if (!button || state.busy) return;
+    event.preventDefault();
     const action = button.dataset.action;
     if (action === "answer") return submitAnswer();
     if (action === "generate") return generatePlan();
@@ -136,6 +137,7 @@
     state.sessionId = "";
     state.approvalId = "";
     state.executionState = "";
+    state.confirmingApply = false;
     state.plan = null;
     state.report = null;
     document.getElementById("sb-plan-panel").hidden = true;
@@ -470,6 +472,7 @@
     state.report = null;
     state.approvalId = "";
     state.executionState = "";
+    state.confirmingApply = false;
     ["sb-mode", "sb-description"].forEach((id) => { const field = document.getElementById(id); if (field) field.disabled = false; });
     document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
