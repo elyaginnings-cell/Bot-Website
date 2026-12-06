@@ -117,8 +117,19 @@
     }
     // Re-add the core styles with origin-root URLs and wait for them before
     // booting the dashboard scripts. This prevents the unstyled HTML flash.
+    // Retry the primary stylesheet with a fresh cache key. If the combined
+    // stylesheet is unavailable, load its source files directly so one stale
+    // or missing CSS response cannot prevent the dashboard from booting.
+    var primaryStyle = loadCss("/style.css?v=9").catch(function () {
+      return Promise.all([
+        loadCss("/tabs.css?v=1"),
+        loadCss("/style-part-1.css?v=1"),
+        loadCss("/style-part-2.css?v=1"),
+        loadCss("/style-part-3.css?v=1")
+      ]);
+    });
     await Promise.all([
-      loadCss("/style.css?v=8"),
+      primaryStyle,
       loadCss("/guest-auth.css?v=2"),
       loadCss("/mobile-fix.css?v=5"),
       loadCss("/mobile-overhaul.css?v=1"),
