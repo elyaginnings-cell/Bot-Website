@@ -21,9 +21,10 @@ async function callBot(action, method, payload) {
     error.status = 503;
     throw error;
   }
+  const query = method === "GET" ? "?" + new URLSearchParams(Object.entries(payload || {}).map(([key, value]) => [key, String(value ?? "")])).toString() : "";
   let response;
   try {
-    response = await fetch(`${BOT_API_URL}/api/server-builder/${action}`, {
+    response = await fetch(`${BOT_API_URL}/api/server-builder/${action}${query}`, {
       method,
       headers: {
         Authorization: `Bearer ${secret}`,
