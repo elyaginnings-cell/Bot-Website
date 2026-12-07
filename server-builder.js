@@ -254,7 +254,12 @@
     const selectedSystems = Array.isArray(plan.systems) ? plan.systems : [];
     const systemsPreview = selectedSystems.length
       ? selectedSystems.map((key) => escapeHtml(systemLabels[key] || key)).join(", ")
-      : "No built-in systems selected; all system toggles will be disabled.";
+      : state.mode === "replace"
+        ? "No built-in systems selected; all system toggles will be disabled."
+        : "No new systems selected; existing system settings will be preserved.";
+    const systemsApplyNote = state.mode === "replace"
+      ? "Unselected systems will be disabled for this fresh rebuild."
+      : "Only selected systems will be enabled; existing system settings will be preserved.";
     const roleCards = [...plan.roles].sort((a, b) => b.position - a.position).map((role) => `
       <article class="sb-role-card"><span class="sb-role-dot" style="--role-color:${escapeHtml(role.color)}"></span><div><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${role.permissions.length} permissions</small><p>${role.permissions.length ? role.permissions.map(escapeHtml).join(", ") : "No additional role permissions"}</p></div></article>`).join("");
     const categoryTree = [...plan.categories].sort((a, b) => a.position - b.position).map((category) => {
@@ -279,7 +284,7 @@
         <section><h4>Channel structure</h4><div class="sb-channel-tree">${categoryTree || '<p class="sb-muted">No channels proposed.</p>'}</div></section>
       </div>
       <section class="sb-permission-detail"><h4>Channel permission overwrites</h4>${renderOverwrites(plan.channels)}</section>
-      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. All unselected systems will be disabled.</small></section>
+      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. ${systemsApplyNote}</small></section>
       ${mappingUI}
       ${preflightHtml}
       <div class="sb-refine">
