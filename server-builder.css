@@ -190,3 +190,6 @@
   overflow: auto;
   padding-right: 4px;
 }
+
+
+#server-builder .sb-progress{margin:.65rem 0 0;color:var(--muted,#a7a7b5);font-size:.88rem;font-weight:600;letter-spacing:.01em}
