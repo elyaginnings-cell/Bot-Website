@@ -139,6 +139,7 @@
     state.executionState = "";
     state.confirmingApply = false;
     state.plan = null;
+    state.systemPolicy = null;
     state.report = null;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
