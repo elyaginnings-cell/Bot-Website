@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
-      - run: node --check api/guilds.js && node --check lib/serverBuilderAuth.js && node --check server-builder.js && node --check dashboard-menu-page.js
+      - run: node --check api/guilds.js && node --check lib/serverBuilderAuth.js && node --check lib/guildVisibility.js && node --check server-builder.js && node --check dashboard-menu-page.js
       - run: node --test lib/serverBuilderAuth.test.js lib/guildVisibility.test.js tests/server-builder-picker.test.js
       - name: Verify builder assets are wired into both dashboard loaders
         run: |
