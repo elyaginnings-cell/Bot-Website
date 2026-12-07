@@ -6,7 +6,7 @@
   const state = {
     guildId: "", mode: "replace", description: "", answers: [],
     question: null, sessionId: "", plan: null, planHash: "", preflight: null, confirmingApply: false,
-    roleSuggestions: [], report: null, approvalId: "", executionState: "", busy: false
+    roleSuggestions: [], systemPolicy: null, report: null, approvalId: "", executionState: "", busy: false
   };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -68,7 +68,7 @@
         <div class="sb-intro">
           <span class="eyebrow">SERVER ARCHITECT</span>
           <h2>Build your server with AI.</h2>
-          <p>Describe your community, answer a few adaptive questions, then inspect the complete structure and permissions before applying anything.</p>
+          <p>Describe your community, complete a 20–40 question discovery interview, then inspect the proposed structure, systems, and permissions before applying anything.</p>
         </div>
         <div class="sb-setup">
           <div class="sb-field"><span>Selected dashboard server</span><div id="sb-selected-guild" class="sb-selected-guild" role="status">Select a server using the dashboard's Server button.</div></div>
@@ -79,7 +79,7 @@
         <section id="sb-question-panel" class="sb-panel" hidden></section>
         <section id="sb-plan-panel" class="sb-panel" hidden></section>
         <section id="sb-report-panel" class="sb-panel" hidden></section>
-        <div class="sb-footnote">Requires Discord Administrator permission. This builder creates roles, categories, channels and permissions, then applies the selected built-in Coffee Shop system toggles and refreshes this server’s slash commands. It does not install external bots or change server-wide Discord verification settings, integrations or messages. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
+        <div class="sb-footnote">Requires Discord Administrator permission. This builder creates roles, categories, channels and permissions, then applies the selected built-in Coffee Shop system toggles and refreshes this server’s slash commands. It does not install external bots or change server-wide Discord verification settings or integrations; server rules and selected setup panels are posted in the channels shown in the report. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
       </div>`;
     root.addEventListener("click", handleClick);
     root.addEventListener("change", handleChange);
@@ -139,6 +139,7 @@
     state.executionState = "";
     state.confirmingApply = false;
     state.plan = null;
+    state.systemPolicy = null;
     state.report = null;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
@@ -161,7 +162,7 @@
     if (data.complete) {
       document.getElementById("sb-question-panel").hidden = false;
       document.getElementById("sb-question-panel").innerHTML = `
-        <div class="sb-panel-heading"><span class="eyebrow">CLARIFICATIONS COMPLETE</span><h3>Ready to draft the server.</h3><p>The AI has enough information to propose a structure. You can still refine it after reviewing the preview.</p></div>
+        <div class="sb-panel-heading"><span class="eyebrow">DISCOVERY COMPLETE</span><h3>Ready to draft the server.</h3><p>${data.progress?.manualRequired ? "The 40-question limit was reached. Unresolved details will use safe defaults or require manual setup." : "The minimum interview and required topic coverage are complete. Any remaining details will use safe defaults or be listed for manual setup."}</p>${data.unresolvedSystems?.length ? `<p>Not enabled because the preference remained unclear: ${data.unresolvedSystems.map(escapeHtml).join(", ")}.</p>` : ""}<p class="sb-progress">Interview: ${data.progress?.count || state.answers.length} / 20 minimum questions</p></div>
         <button class="button" type="button" data-action="generate">Generate server plan</button>`;
       state.question = null;
       return;
@@ -176,11 +177,11 @@
     if (!panel) return;
     panel.hidden = false;
     panel.innerHTML = `
-      <div class="sb-panel-heading"><span class="eyebrow">ONE QUESTION AT A TIME</span><h3>${escapeHtml(state.question.question)}</h3><p>${escapeHtml(state.question.rationale || "Choose the closest answer, or describe what you have in mind.")}</p></div>
+      <div class="sb-panel-heading"><span class="eyebrow">SERVER DISCOVERY · QUESTION ${state.answers.length + 1} OF 40 MAXIMUM</span><h3>${escapeHtml(state.question.question)}</h3><p>${escapeHtml(state.question.rationale || "Choose the closest answer, or describe what you have in mind.")}</p><p class="sb-progress">Answered: ${state.question.progress?.count ?? state.answers.length} / 20 minimum · Topics covered: ${(state.question.progress?.covered || []).length}</p></div>
       <div class="sb-choice-list">${state.question.choices.map((choice, index) => `
         <label class="sb-choice"><input type="radio" name="sb-answer" value="${escapeHtml(choice.value)}"><span>${escapeHtml(choice.label)}</span></label>`).join("")}</div>
       <label class="sb-field"><span>Or write your own answer</span><textarea id="sb-free-answer" rows="2" maxlength="500" placeholder="Your own answer (optional)"></textarea></label>
-      <div class="sb-actions"><button class="button" type="button" data-action="answer">Continue</button><span>Question ${state.answers.length + 1}</span></div>`;
+      <div class="sb-actions"><button class="button" type="button" data-action="answer">Continue</button><span>Question ${state.answers.length + 1} of 40 maximum</span></div>`;
   }
 
   async function submitAnswer() {
@@ -208,6 +209,7 @@
       state.sessionId = data.sessionId;
       state.plan = data.plan;
       state.planHash = data.planHash;
+      state.systemPolicy = data.systemPolicy || null;
       await loadPreflight();
       renderPlan();
       setStatus("Plan generated. Review every role, channel, permission and migration choice before approval.", "success");
@@ -284,7 +286,7 @@
         <section><h4>Channel structure</h4><div class="sb-channel-tree">${categoryTree || '<p class="sb-muted">No channels proposed.</p>'}</div></section>
       </div>
       <section class="sb-permission-detail"><h4>Channel permission overwrites</h4>${renderOverwrites(plan.channels)}</section>
-      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. ${systemsApplyNote}</small></section>
+      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. ${systemsApplyNote}</small>${state.systemPolicy?.unresolved?.length ? `<p class="sb-muted">Unclear preferences were left disabled: ${state.systemPolicy.unresolved.map(escapeHtml).join(", ")}. You can enable them later from the dashboard.</p>` : ""}</section><section class="sb-permission-detail"><h4>Server rules</h4><ol>${(plan.rules || []).map(rule => `<li>${escapeHtml(rule)}</li>`).join("") || "<li>Safe starter rules will be published in #rules.</li>"}</ol></section>
       ${mappingUI}
       ${preflightHtml}
       <div class="sb-refine">
@@ -482,8 +484,10 @@
     if (applyButton) { applyButton.disabled = true; applyButton.dataset.wasDisabled = "1"; }
     panel.innerHTML = `
       <div class="sb-panel-heading"><span class="eyebrow">EXECUTION REPORT</span><h3>${state.report.ok ? "Server structure applied" : "Partial execution — review required"}</h3><p>${escapeHtml(state.report.summary)}</p></div>
-      <div class="sb-report-list">${(state.report.operations || []).map((item) => `
-        <div class="sb-report-row"><span class="sb-status-dot" data-status="${escapeHtml(item.status)}"></span><strong>${escapeHtml(item.type)} · ${escapeHtml(item.key)}</strong><span>${escapeHtml(item.status)}</span><small>${escapeHtml(item.detail)}</small></div>`).join("") || '<p class="sb-muted">No Discord operations were performed.</p>'}</div>`;
+      <div class="sb-report-list">${(state.report.operations || []).map((item) => {
+        const destination = item.channelId ? '<a href="https://discord.com/channels/' + encodeURIComponent(state.report.guildId) + '/' + encodeURIComponent(item.channelId) + '" target="_blank" rel="noopener noreferrer">Open #' + escapeHtml(item.channelName || "destination") + '</a>' : "";
+        return '<div class="sb-report-row"><span class="sb-status-dot" data-status="' + escapeHtml(item.status) + '"></span><strong>' + escapeHtml(item.type) + ' · ' + escapeHtml(item.key) + '</strong><span>' + escapeHtml(item.status) + '</span><small>' + escapeHtml(item.detail) + '</small>' + destination + '</div>';
+      }).join("") || '<p class="sb-muted">No Discord operations were performed.</p>'}</div>`;
   }
 
   function resetBuilder() {
@@ -491,6 +495,7 @@
     state.question = null;
     state.sessionId = "";
     state.plan = null;
+    state.systemPolicy = null;
     state.preflight = null;
     state.report = null;
     state.approvalId = "";
