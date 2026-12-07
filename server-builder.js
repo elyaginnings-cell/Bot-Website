@@ -79,7 +79,7 @@
         <section id="sb-question-panel" class="sb-panel" hidden></section>
         <section id="sb-plan-panel" class="sb-panel" hidden></section>
         <section id="sb-report-panel" class="sb-panel" hidden></section>
-        <div class="sb-footnote">Requires Discord Administrator permission. This builder changes roles, categories, channels and permissions only; it does not change server-wide verification settings, integrations, bots, messages or welcome automation. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
+        <div class="sb-footnote">Requires Discord Administrator permission. This builder creates roles, categories, channels and permissions, then applies the selected built-in Coffee Shop system toggles and refreshes this server’s slash commands. It does not install external bots or change server-wide Discord verification settings, integrations or messages. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
       </div>`;
     root.addEventListener("click", handleClick);
     root.addEventListener("change", handleChange);
@@ -238,6 +238,23 @@
     const oldChannels = state.mode === "replace" ? (snapshot.channels || []).filter((channel) =>
       !channel.isThread && !channel.protected && !protectedChannelIds.has(String(channel.id))
     ) : [];
+    const systemLabels = {
+      achievements: "Achievements", activitycheck: "Activity Check", ai: "AI Chat & Staff AI",
+      analytics: "Analytics", applications: "Applications", auditLog: "Audit Log",
+      automod: "Auto Moderation", birthday: "Birthdays", bump: "Bump Rewards",
+      chess: "Chess", currency: "Currency & Beans", customEmojis: "Custom Emojis",
+      fishing: "Fishing", giveaways: "Giveaways", help: "Help Commands",
+      invites: "Invite Tracking", leveling: "Leveling & XP", loa: "Leave of Absence",
+      logging: "Message & Event Logging", memberPresence: "Member Presence",
+      moderation: "Moderation Commands", profile: "Member Profiles",
+      punishment: "Warnings & Punishments", qotd: "Question of the Day",
+      selfroles: "Self Roles", shop: "Community Shop", suggestions: "Suggestions",
+      tickets: "Support Tickets", verification: "Member Verification"
+    };
+    const selectedSystems = Array.isArray(plan.systems) ? plan.systems : [];
+    const systemsPreview = selectedSystems.length
+      ? selectedSystems.map((key) => escapeHtml(systemLabels[key] || key)).join(", ")
+      : "No built-in systems selected; all system toggles will be disabled.";
     const roleCards = [...plan.roles].sort((a, b) => b.position - a.position).map((role) => `
       <article class="sb-role-card"><span class="sb-role-dot" style="--role-color:${escapeHtml(role.color)}"></span><div><strong>${escapeHtml(role.name)}</strong><small>${escapeHtml(role.key)} · ${role.permissions.length} permissions</small><p>${role.permissions.length ? role.permissions.map(escapeHtml).join(", ") : "No additional role permissions"}</p></div></article>`).join("");
     const categoryTree = [...plan.categories].sort((a, b) => a.position - b.position).map((category) => {
@@ -262,13 +279,14 @@
         <section><h4>Channel structure</h4><div class="sb-channel-tree">${categoryTree || '<p class="sb-muted">No channels proposed.</p>'}</div></section>
       </div>
       <section class="sb-permission-detail"><h4>Channel permission overwrites</h4>${renderOverwrites(plan.channels)}</section>
+      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. All unselected systems will be disabled.</small></section>
       ${mappingUI}
       ${preflightHtml}
       <div class="sb-refine">
         <label class="sb-field"><span>Refine this plan with AI</span><textarea id="sb-refinement" rows="2" maxlength="2000" placeholder="Example: Add a private events team area and make the announcement channel read-only for members."></textarea></label>
         <button class="button secondary" type="button" data-action="refine">Regenerate with these changes</button>
       </div>
-      <div class="sb-danger-note">${state.mode === "replace" ? "FRESH REBUILD: after your final confirmation, eligible existing channels (including their message history), categories, custom roles, and their member assignments will be permanently deleted FIRST, then the new structure will be created. @everyone, managed/bot roles, roles above the bot's highest role, protected system channels and roles used by protected system channels remain. Members and server-wide settings are untouched. If Discord rejects an item during creation, the old structure will not be restored automatically." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
+      <div class="sb-danger-note">${state.mode === "replace" ? "FRESH REBUILD: after your final confirmation, eligible existing channels (including their message history), categories, custom roles, and their member assignments will be permanently deleted FIRST, then the new structure will be created. @everyone, managed/bot roles, roles above the bot's highest role, protected system channels and roles used by protected system channels remain. Members and server-wide Discord settings are untouched; the selected Coffee Shop system toggles are updated after the new structure is created. If Discord rejects an item during creation, the old structure will not be restored automatically." : "This creates the proposed roles, categories, channels and permission overwrites without deleting existing resources."}</div>
       <div class="sb-actions">
         ${state.confirmingApply
           ? `<div class="sb-apply-confirm"><strong>Final confirmation</strong><p>${state.mode === "replace" ? "This permanently deletes eligible old channels and their messages, categories, and custom roles with their member assignments before creating the new structure. If creation fails, the old structure will not be restored automatically. Continue only if this is the server you intend to wipe." : "This creates the proposed structure without deleting existing resources."}</p><button class="button" type="button" data-action="confirm-apply">${state.mode === "replace" ? "Yes, wipe and rebuild" : "Yes, create structure"}</button><button class="button secondary" type="button" data-action="cancel-apply">Cancel</button></div>`
