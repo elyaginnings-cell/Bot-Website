@@ -68,7 +68,7 @@
         <div class="sb-intro">
           <span class="eyebrow">SERVER ARCHITECT</span>
           <h2>Build your server with AI.</h2>
-          <p>Describe your community, answer a few adaptive questions, then inspect the complete structure and permissions before applying anything.</p>
+          <p>Describe your community, complete a 20–40 question discovery interview, then inspect the proposed structure, systems, and permissions before applying anything.</p>
         </div>
         <div class="sb-setup">
           <div class="sb-field"><span>Selected dashboard server</span><div id="sb-selected-guild" class="sb-selected-guild" role="status">Select a server using the dashboard's Server button.</div></div>
@@ -161,7 +161,7 @@
     if (data.complete) {
       document.getElementById("sb-question-panel").hidden = false;
       document.getElementById("sb-question-panel").innerHTML = `
-        <div class="sb-panel-heading"><span class="eyebrow">CLARIFICATIONS COMPLETE</span><h3>Ready to draft the server.</h3><p>The AI has enough information to propose a structure. You can still refine it after reviewing the preview.</p></div>
+        <div class="sb-panel-heading"><span class="eyebrow">DISCOVERY COMPLETE</span><h3>Ready to draft the server.</h3><p>${data.progress?.manualRequired ? "The 40-question limit was reached. Unresolved details will be listed for manual setup." : "The minimum interview and required topic coverage are complete. Any remaining details will use safe defaults or be listed for manual setup."}</p><p class="sb-progress">Interview: ${data.progress?.count || state.answers.length} / 20 minimum questions</p></div>
         <button class="button" type="button" data-action="generate">Generate server plan</button>`;
       state.question = null;
       return;
@@ -176,11 +176,11 @@
     if (!panel) return;
     panel.hidden = false;
     panel.innerHTML = `
-      <div class="sb-panel-heading"><span class="eyebrow">ONE QUESTION AT A TIME</span><h3>${escapeHtml(state.question.question)}</h3><p>${escapeHtml(state.question.rationale || "Choose the closest answer, or describe what you have in mind.")}</p></div>
+      <div class="sb-panel-heading"><span class="eyebrow">SERVER DISCOVERY · QUESTION ${state.answers.length + 1} OF 40 MAXIMUM</span><h3>${escapeHtml(state.question.question)}</h3><p>${escapeHtml(state.question.rationale || "Choose the closest answer, or describe what you have in mind.")}</p><p class="sb-progress">Answered: ${state.question.progress?.count ?? state.answers.length} / 20 minimum · Topics covered: ${(state.question.progress?.covered || []).length}</p></div>
       <div class="sb-choice-list">${state.question.choices.map((choice, index) => `
         <label class="sb-choice"><input type="radio" name="sb-answer" value="${escapeHtml(choice.value)}"><span>${escapeHtml(choice.label)}</span></label>`).join("")}</div>
       <label class="sb-field"><span>Or write your own answer</span><textarea id="sb-free-answer" rows="2" maxlength="500" placeholder="Your own answer (optional)"></textarea></label>
-      <div class="sb-actions"><button class="button" type="button" data-action="answer">Continue</button><span>Question ${state.answers.length + 1}</span></div>`;
+      <div class="sb-actions"><button class="button" type="button" data-action="answer">Continue</button><span>Question ${state.answers.length + 1} of 40 maximum</span></div>`;
   }
 
   async function submitAnswer() {
