@@ -6,7 +6,7 @@
   const state = {
     guildId: "", mode: "replace", description: "", answers: [],
     question: null, sessionId: "", plan: null, planHash: "", preflight: null, confirmingApply: false,
-    roleSuggestions: [], report: null, approvalId: "", executionState: "", busy: false
+    roleSuggestions: [], systemPolicy: null, report: null, approvalId: "", executionState: "", busy: false
   };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -161,7 +161,7 @@
     if (data.complete) {
       document.getElementById("sb-question-panel").hidden = false;
       document.getElementById("sb-question-panel").innerHTML = `
-        <div class="sb-panel-heading"><span class="eyebrow">DISCOVERY COMPLETE</span><h3>Ready to draft the server.</h3><p>${data.progress?.manualRequired ? "The 40-question limit was reached. Unresolved details will be listed for manual setup." : "The minimum interview and required topic coverage are complete. Any remaining details will use safe defaults or be listed for manual setup."}</p><p class="sb-progress">Interview: ${data.progress?.count || state.answers.length} / 20 minimum questions</p></div>
+        <div class="sb-panel-heading"><span class="eyebrow">DISCOVERY COMPLETE</span><h3>Ready to draft the server.</h3><p>${data.progress?.manualRequired ? "The 40-question limit was reached. Unresolved details will use safe defaults or require manual setup." : "The minimum interview and required topic coverage are complete. Any remaining details will use safe defaults or be listed for manual setup."}</p>${data.unresolvedSystems?.length ? `<p>Not enabled because the preference remained unclear: ${data.unresolvedSystems.map(escapeHtml).join(", ")}.</p>` : ""}<p class="sb-progress">Interview: ${data.progress?.count || state.answers.length} / 20 minimum questions</p></div>
         <button class="button" type="button" data-action="generate">Generate server plan</button>`;
       state.question = null;
       return;
@@ -208,6 +208,7 @@
       state.sessionId = data.sessionId;
       state.plan = data.plan;
       state.planHash = data.planHash;
+      state.systemPolicy = data.systemPolicy || null;
       await loadPreflight();
       renderPlan();
       setStatus("Plan generated. Review every role, channel, permission and migration choice before approval.", "success");
@@ -284,7 +285,7 @@
         <section><h4>Channel structure</h4><div class="sb-channel-tree">${categoryTree || '<p class="sb-muted">No channels proposed.</p>'}</div></section>
       </div>
       <section class="sb-permission-detail"><h4>Channel permission overwrites</h4>${renderOverwrites(plan.channels)}</section>
-      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. ${systemsApplyNote}</small></section>
+      <section class="sb-permission-detail"><h4>Built-in Coffee Shop systems</h4><p>${systemsPreview}</p><small>These switches will be applied to this server and its slash commands refreshed when you approve the plan. ${systemsApplyNote}</small>${state.systemPolicy?.unresolved?.length ? `<p class="sb-muted">Unclear preferences were left disabled: ${state.systemPolicy.unresolved.map(escapeHtml).join(", ")}. You can enable them later from the dashboard.</p>` : ""}</section><section class="sb-permission-detail"><h4>Server rules</h4><ol>${(plan.rules || []).map(rule => `<li>${escapeHtml(rule)}</li>`).join("") || "<li>Safe starter rules will be published in #rules.</li>"}</ol></section>
       ${mappingUI}
       ${preflightHtml}
       <div class="sb-refine">
@@ -493,6 +494,7 @@
     state.question = null;
     state.sessionId = "";
     state.plan = null;
+    state.systemPolicy = null;
     state.preflight = null;
     state.report = null;
     state.approvalId = "";
