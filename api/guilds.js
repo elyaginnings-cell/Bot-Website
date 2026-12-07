@@ -1,4 +1,5 @@
 import { requireCustomerAccount, requireManagedGuild, getDiscordGuildPermissions } from "../lib/customerAuth.js";
+import { filterBotGuildsForUser } from "../lib/guildVisibility.js";
 import { readSession } from "../lib/session.js";
 import { hasDiscordAdministratorPermission, lookupAdministratorGuild } from "../lib/serverBuilderAuth.js";
 
@@ -358,25 +359,7 @@ export default async function handler(req, res) {
     // Never use website-owner/staff status or customer_servers rows as a substitute
     // for live Discord membership.
     const discordGuilds = await getDiscordGuildPermissions(customer.session?.discordToken);
-    const manageableById = new Map(
-      discordGuilds.filter((guild) => guild.canManage).map((guild) => [guild.id, guild])
-    );
-    const guilds = botGuilds
-      .filter((guild) => manageableById.has(String(guild.id)))
-      .map((guild) => {
-        const access = manageableById.get(String(guild.id));
-        return {
-          id: String(guild.id),
-          name: guild.name || access.name || "Unknown Server",
-          icon: guild.icon || null,
-          owner: Boolean(access.owner),
-          accessLevel: access.accessLevel,
-          approximate_member_count: Number(
-            guild.memberCount || guild.approximate_member_count || 0
-          ),
-          approximate_presence_count: Number(guild.approximate_presence_count || 0),
-        };
-      });
+    const guilds = filterBotGuildsForUser(botGuilds, discordGuilds);
 
     return res.status(200).json({ guilds });
   } catch (error) {
