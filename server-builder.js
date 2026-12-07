@@ -79,7 +79,7 @@
         <section id="sb-question-panel" class="sb-panel" hidden></section>
         <section id="sb-plan-panel" class="sb-panel" hidden></section>
         <section id="sb-report-panel" class="sb-panel" hidden></section>
-        <div class="sb-footnote">Requires Discord Administrator permission. This builder creates roles, categories, channels and permissions, then applies the selected built-in Coffee Shop system toggles and refreshes this server’s slash commands. It does not install external bots or change server-wide Discord verification settings, integrations or messages. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
+        <div class="sb-footnote">Requires Discord Administrator permission. This builder creates roles, categories, channels and permissions, then applies the selected built-in Coffee Shop system toggles and refreshes this server’s slash commands. It does not install external bots or change server-wide Discord verification settings or integrations; server rules and selected setup panels are posted in the channels shown in the report. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
       </div>`;
     root.addEventListener("click", handleClick);
     root.addEventListener("change", handleChange);
@@ -482,8 +482,10 @@
     if (applyButton) { applyButton.disabled = true; applyButton.dataset.wasDisabled = "1"; }
     panel.innerHTML = `
       <div class="sb-panel-heading"><span class="eyebrow">EXECUTION REPORT</span><h3>${state.report.ok ? "Server structure applied" : "Partial execution — review required"}</h3><p>${escapeHtml(state.report.summary)}</p></div>
-      <div class="sb-report-list">${(state.report.operations || []).map((item) => `
-        <div class="sb-report-row"><span class="sb-status-dot" data-status="${escapeHtml(item.status)}"></span><strong>${escapeHtml(item.type)} · ${escapeHtml(item.key)}</strong><span>${escapeHtml(item.status)}</span><small>${escapeHtml(item.detail)}</small></div>`).join("") || '<p class="sb-muted">No Discord operations were performed.</p>'}</div>`;
+      <div class="sb-report-list">${(state.report.operations || []).map((item) => {
+        const destination = item.channelId ? '<a href="https://discord.com/channels/' + encodeURIComponent(state.report.guildId) + '/' + encodeURIComponent(item.channelId) + '" target="_blank" rel="noopener noreferrer">Open #' + escapeHtml(item.channelName || "destination") + '</a>' : "";
+        return '<div class="sb-report-row"><span class="sb-status-dot" data-status="' + escapeHtml(item.status) + '"></span><strong>' + escapeHtml(item.type) + ' · ' + escapeHtml(item.key) + '</strong><span>' + escapeHtml(item.status) + '</span><small>' + escapeHtml(item.detail) + '</small>' + destination + '</div>';
+      }).join("") || '<p class="sb-muted">No Discord operations were performed.</p>'}</div>`;
   }
 
   function resetBuilder() {
