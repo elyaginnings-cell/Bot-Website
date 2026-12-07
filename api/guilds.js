@@ -1,5 +1,5 @@
-import { requireCustomerAccount, requireManagedGuild } from "../lib/customerAuth.js";
-import { query } from "../lib/db.js";
+import { requireCustomerAccount, requireManagedGuild, getDiscordGuildPermissions } from "../lib/customerAuth.js";
+import { filterBotGuildsForUser } from "../lib/guildVisibility.js";
 import { readSession } from "../lib/session.js";
 import { hasDiscordAdministratorPermission, lookupAdministratorGuild } from "../lib/serverBuilderAuth.js";
 
@@ -354,23 +354,12 @@ export default async function handler(req, res) {
     const railwayData = await railwayResponse.json();
     const botGuilds = Array.isArray(railwayData.guilds) ? railwayData.guilds : [];
 
-    let visibleGuilds = botGuilds;
-    if (!customer.isOwner && !customer.isStaff) {
-      const linked = await query("SELECT guild_id FROM customer_servers WHERE account_id = $1", [customer.account.id]);
-      const allowed = new Set(linked.rows.map((row) => String(row.guild_id)));
-      visibleGuilds = botGuilds.filter((guild) => allowed.has(String(guild.id)));
-    }
-
-    const guilds = visibleGuilds.map((guild) => ({
-      id: guild.id,
-      name: guild.name || "Unknown Server",
-      icon: guild.icon || null,
-      owner: false,
-      approximate_member_count: Number(
-        guild.memberCount || guild.approximate_member_count || 0
-      ),
-      approximate_presence_count: Number(guild.approximate_presence_count || 0),
-    }));
+    // The picker is scoped to the Discord account currently logged in.
+    // Only show bot-connected guilds that this exact user currently owns or can manage.
+    // Never use website-owner/staff status or customer_servers rows as a substitute
+    // for live Discord membership.
+    const discordGuilds = await getDiscordGuildPermissions(customer.session?.discordToken);
+    const guilds = filterBotGuildsForUser(botGuilds, discordGuilds);
 
     return res.status(200).json({ guilds });
   } catch (error) {
