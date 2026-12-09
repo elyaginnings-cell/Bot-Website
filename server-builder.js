@@ -272,6 +272,7 @@
       : `<div class="sb-preflight-error"><strong>Preflight needs attention</strong><ul>${(readiness?.errors || ["Preflight could not be completed."]).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>`;
     panel.innerHTML = `
       <div class="sb-panel-heading"><span class="eyebrow">PLAN PREVIEW</span><h3>${escapeHtml(plan.summary)}</h3><p>Server: <strong>${escapeHtml(selectedGuildName())}</strong> · Mode: ${state.mode === "replace" ? "Replace existing structure" : "Create structure"}</p></div>
+      <section class="sb-permission-detail"><h4>Server identity</h4>${plan.serverIdentity ? `${plan.serverIdentity.name ? `Proposed name: <strong>${escapeHtml(plan.serverIdentity.name)}</strong>` : "Current server name will be preserved."}<br>${plan.serverIdentity.avatarUrl ? `Proposed avatar:<br><img src="${escapeHtml(plan.serverIdentity.avatarUrl)}" alt="Proposed server avatar" style="width:88px;height:88px;object-fit:cover;border-radius:18px">` : "Current server avatar will be preserved."}` : "The current server name and avatar will both be preserved."}</section>
       <div class="sb-summary-grid">
         <div><strong>${plan.roles.length}</strong><span>New roles</span></div>
         <div><strong>${plan.categories.length}</strong><span>Categories</span></div>
