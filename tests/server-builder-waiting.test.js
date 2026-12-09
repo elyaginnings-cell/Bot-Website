@@ -54,3 +54,11 @@ test("chess popup displays an elapsed timer while the request continues", () => 
   assert.match(source, /window\.clearInterval\(waitPuzzleElapsedTimer\)/);
   assert.match(styles, /\.sb-wait-elapsed/);
 });
+
+\ntest("chess break contains a larger pool of coordinate-labelled, correctly oriented puzzles", () => {
+  assert.match(source, /const CHESS_PUZZLES = \\[([\\s\\S]*?)\\];/);
+  assert.match(source, /CHESS_PUZZLES\.length >= 8/);
+  assert.match(source, /data-puzzle-coordinate/);
+  assert.match(source, /rank >= 1/);
+  assert.match(source, /file < 8/);
+});
