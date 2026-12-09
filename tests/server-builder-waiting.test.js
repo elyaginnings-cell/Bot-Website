@@ -59,6 +59,7 @@ test("chess break loads a large pool of advanced multi-move puzzles", () => {
   assert.match(source, /function parsePuzzleFen\(/);
   assert.match(source, /puzzleSolutionMoves/);
   assert.match(source, /function applyPuzzleMove\(/);
+  assert.match(source, /puzzleLoading = false;[\s\S]*?renderPuzzleBoard\(\);/);
   assert.match(source, /function pieceColor\(/);
   assert.match(source, /puzzleOrientation = puzzle\.solverColor/);
   assert.match(source, /const CHESS_PUZZLES = \[([\s\S]*?)\];/);
