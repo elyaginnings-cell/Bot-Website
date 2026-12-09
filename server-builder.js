@@ -436,17 +436,17 @@
       state.mode = event.target.value;
     }
     if (event.target.id === "sb-start-method") {
-      if (state.answers.length || state.sessionId) resetBuilder();
+      resetBuilder();
       state.builderPath = event.target.value;
       updateStartModeUI();
     }
     if (event.target.id === "sb-template") {
       const template = BUILDER_TEMPLATES.find((item) => item.id === event.target.value);
+      if (state.answers.length || state.sessionId) resetBuilder();
       if (template) {
         document.getElementById("sb-description").value = template.description;
         state.description = template.description;
       }
-      if (state.answers.length || state.sessionId) resetBuilder();
     }
     if (event.target.id === "sb-description") {
       if (state.answers.length || state.sessionId) resetBuilder();
@@ -482,7 +482,9 @@
     syncSelectedGuild();
     state.mode = document.getElementById("sb-mode")?.value || "create";
     state.description = document.getElementById("sb-description")?.value.trim() || "";
+    state.builderPath = document.getElementById("sb-start-method")?.value || "guided";
     if (!state.guildId) return setStatus("Choose a Discord server first.", "warning");
+    if (state.builderPath === "templates" && !document.getElementById("sb-template")?.value) return setStatus("Choose a server template first.", "warning");
     if (!state.description) return setStatus("Describe the community you want to build first.", "warning");
     state.answers = [];
     state.sessionId = "";
@@ -491,9 +493,9 @@
     state.confirmingApply = false;
     state.plan = null;
     state.report = null;
+    document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
-    state.builderPath = document.getElementById("sb-start-method")?.value || "guided";
     setBusy(true);
     setStatus(state.builderPath === "guided" ? "Thinking through the server structure…" : "Designing your server from the prompt…");
     try {
