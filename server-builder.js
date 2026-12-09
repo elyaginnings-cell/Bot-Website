@@ -4,8 +4,8 @@
   window.__aiServerBuilderV2 = true;
 
   const WAIT_PUZZLE_DELAY_MS = 30000;
-  const AUTOMATIC_RETRY_DELAYS_MS = [10000, 20000, 30000];
-  const CHESS_PUZZLES = [
+  const AUTOMATIC_RETRY_DELAYS_MS = [60000];
+  const PUZZLE_API_BASE = "https://chess.mauriulloa.com/v1/puzzles";\n  const CHESS_PUZZLES = [
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f6: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
     { prompt: "White to move: find checkmate in one.", pieces: { a8: "♚", c6: "♔", b6: "♕" }, puzzleSolution: { from: "b6", to: "b7" } },
     { prompt: "White to move: find checkmate in one.", pieces: { h1: "♚", f3: "♔", g3: "♕" }, puzzleSolution: { from: "g3", to: "g2" } },
@@ -23,7 +23,7 @@
   let waitPuzzleHasAppeared = false;
   let selectedPuzzleSquare = "";
   let currentPuzzlePieces = null;
-  let puzzleSolved = false;
+  let puzzleSolved = false;\n  let currentPuzzle = null;\n  let puzzleSolutionMoves = [];\n  let puzzleSolutionIndex = 0;\n  let puzzleSolverColor = "white";\n  let puzzleOrientation = "white";\n  let puzzleEnPassantSquare = null;\n  let puzzleLoading = false;\n  let puzzleRequestSequence = 0;
 
   const state = {
     guildId: "", mode: "replace", description: "", answers: [],
