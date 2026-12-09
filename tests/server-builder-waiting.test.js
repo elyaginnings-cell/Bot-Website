@@ -27,3 +27,9 @@ test("chess puzzle is interactive and does not cancel the AI request", () => {
   assert.match(source, /window\.setTimeout/);
   assert.doesNotMatch(source, /AbortController/);
 });
+
+test("puzzle controls stay usable while the builder is busy and puzzles rotate between waits", () => {
+  assert.match(source, /data-keep-enabled data-action="puzzle-close"/);
+  assert.match(source, /data-keep-enabled data-action="puzzle-next"/);
+  assert.match(source, /waitPuzzleHasAppeared/);
+});
