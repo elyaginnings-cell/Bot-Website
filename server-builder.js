@@ -5,7 +5,8 @@
 
   const WAIT_PUZZLE_DELAY_MS = 30000;
   const AUTOMATIC_RETRY_DELAYS_MS = [60000];
-  const PUZZLE_API_BASE = "https://chess.mauriulloa.com/v1/puzzles";\n  const CHESS_PUZZLES = [
+  const PUZZLE_API_BASE = "https://chess.mauriulloa.com/v1/puzzles";
+  const CHESS_PUZZLES = [
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f6: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
     { prompt: "White to move: find checkmate in one.", pieces: { a8: "♚", c6: "♔", b6: "♕" }, puzzleSolution: { from: "b6", to: "b7" } },
     { prompt: "White to move: find checkmate in one.", pieces: { h1: "♚", f3: "♔", g3: "♕" }, puzzleSolution: { from: "g3", to: "g2" } },
@@ -23,7 +24,15 @@
   let waitPuzzleHasAppeared = false;
   let selectedPuzzleSquare = "";
   let currentPuzzlePieces = null;
-  let puzzleSolved = false;\n  let currentPuzzle = null;\n  let puzzleSolutionMoves = [];\n  let puzzleSolutionIndex = 0;\n  let puzzleSolverColor = "white";\n  let puzzleOrientation = "white";\n  let puzzleEnPassantSquare = null;\n  let puzzleLoading = false;\n  let puzzleRequestSequence = 0;
+  let puzzleSolved = false;
+  let currentPuzzle = null;
+  let puzzleSolutionMoves = [];
+  let puzzleSolutionIndex = 0;
+  let puzzleSolverColor = "white";
+  let puzzleOrientation = "white";
+  let puzzleEnPassantSquare = null;
+  let puzzleLoading = false;
+  let puzzleRequestSequence = 0;
 
   const state = {
     guildId: "", mode: "replace", description: "", answers: [],
@@ -125,6 +134,8 @@
     waitPuzzleHasAppeared = true;
     if (!currentPuzzlePieces) loadCurrentPuzzle();
     modal.hidden = false;
+    const puzzleRequest = ++puzzleRequestSequence;
+    void loadRandomPuzzle(puzzleRequest);
     updateWaitElapsed();
     window.clearInterval(waitPuzzleElapsedTimer);
     waitPuzzleElapsedTimer = window.setInterval(updateWaitElapsed, 1000);
@@ -147,46 +158,165 @@
     selectedPuzzleSquare = "";
     currentPuzzlePieces = null;
     puzzleSolved = false;
+    puzzleRequestSequence += 1;
+    puzzleLoading = false;
   }
 
   function loadCurrentPuzzle() {
     const puzzle = CHESS_PUZZLES[waitPuzzleIndex];
+    currentPuzzle = puzzle;
     currentPuzzlePieces = { ...puzzle.pieces };
+    puzzleSolutionMoves = [puzzle.puzzleSolution.from + puzzle.puzzleSolution.to];
+    puzzleSolutionIndex = 0;
+    puzzleSolverColor = "white";
+    puzzleOrientation = "white";
+    puzzleEnPassantSquare = null;
     selectedPuzzleSquare = "";
     puzzleSolved = false;
     const prompt = document.getElementById("sb-puzzle-prompt");
     const feedback = document.getElementById("sb-puzzle-feedback");
     if (prompt) prompt.textContent = puzzle.prompt;
-    if (feedback) feedback.textContent = "Select the white piece, then its destination.";
+    if (feedback) feedback.textContent = "Select the side-to-move piece, then its destination.";
     renderPuzzleBoard();
+  }
+
+  function parsePuzzleFen(fen) {
+    const rows = String(fen || "").split(" ")[0].split("/");
+    if (rows.length !== 8) throw new Error("Puzzle position has an invalid FEN board.");
+    const glyphs = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+    const pieces = {};
+    rows.forEach((row, rowIndex) => {
+      let file = 0;
+      for (const symbol of row) {
+        if (/^[1-8]$/.test(symbol)) file += Number(symbol);
+        else {
+          if (!glyphs[symbol] || file > 7) throw new Error("Puzzle FEN contains an invalid piece.");
+          pieces["abcdefgh"[file] + (8 - rowIndex)] = glyphs[symbol];
+          file += 1;
+        }
+      }
+      if (file !== 8) throw new Error("Puzzle FEN row is incomplete.");
+    });
+    return pieces;
+  }
+
+  async function loadRandomPuzzle(requestId) {
+    if (puzzleLoading) return;
+    puzzleLoading = true;
+    const nextButton = document.querySelector('[data-action="puzzle-next"]');
+    if (nextButton) nextButton.disabled = true;
+    const feedback = document.getElementById("sb-puzzle-feedback");
+    if (feedback) feedback.textContent = "Finding a fresh advanced puzzle…";
+    try {
+      const response = await fetch(PUZZLE_API_BASE + "/random?ratingMin=1800&ratingMax=2600", {
+        headers: { Accept: "application/json" }, cache: "no-store"
+      });
+      if (!response.ok) throw new Error("Puzzle service returned HTTP " + response.status + ".");
+      const puzzle = await response.json();
+      if (!puzzle?.id || !puzzle?.positionFen || !["white", "black"].includes(puzzle.solverColor)) {
+        throw new Error("Puzzle service returned an incomplete position.");
+      }
+      const solutionResponse = await fetch(PUZZLE_API_BASE + "/" + encodeURIComponent(puzzle.id) + "/solution", {
+        headers: { Accept: "application/json" }, cache: "no-store"
+      });
+      if (!solutionResponse.ok) throw new Error("Puzzle solution returned HTTP " + solutionResponse.status + ".");
+      const solution = await solutionResponse.json();
+      if (!Array.isArray(solution?.solution) || !solution.solution.length ||
+          solution.solution.some((move) => !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) {
+        throw new Error("Puzzle service returned an invalid solution line.");
+      }
+      if (requestId !== puzzleRequestSequence) return;
+      currentPuzzle = { ...puzzle, solution: solution.solution, solutionSan: solution.solutionSan || [] };
+      currentPuzzlePieces = parsePuzzleFen(puzzle.positionFen);
+      puzzleSolutionMoves = [...solution.solution];
+      puzzleSolutionIndex = 0;
+      puzzleSolverColor = puzzle.solverColor;
+      puzzleOrientation = puzzle.solverColor;
+      puzzleEnPassantSquare = String(puzzle.positionFen).split(" ")[3] || null;
+      selectedPuzzleSquare = "";
+      puzzleSolved = false;
+      const prompt = document.getElementById("sb-puzzle-prompt");
+      if (prompt) {
+        const themes = (puzzle.themes || []).slice(0, 3).join(" / ") || "Tactics";
+        prompt.textContent = "Advanced puzzle · " + puzzle.rating + " rating · " + themes + " · " + puzzle.solverColor + " to move. Find the best continuation.";
+      }
+      if (feedback) feedback.textContent = "Select your side's piece, then its destination.";
+      renderPuzzleBoard();
+    } catch (error) {
+      if (requestId === puzzleRequestSequence && feedback) {
+        feedback.textContent = "Couldn't fetch a fresh puzzle right now — the current puzzle is still playable.";
+      }
+    } finally {
+      if (requestId === puzzleRequestSequence) {
+        puzzleLoading = false;
+        if (nextButton) nextButton.disabled = false;
+      }
+    }
+  }
+
+  function pieceColor(piece) {
+    return ["♚", "♛", "♜", "♝", "♞", "♟"].includes(piece) ? "black" : piece ? "white" : null;
   }
 
   function renderPuzzleBoard() {
     const board = document.getElementById("sb-puzzle-board");
     if (!board || !currentPuzzlePieces) return;
     const files = "abcdefgh";
+    const ranks = puzzleOrientation === "black" ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
+    const fileOrder = puzzleOrientation === "black" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
     let html = "";
-    for (let rank = 8; rank >= 1; rank -= 1) {
-      for (let file = 0; file < 8; file += 1) {
+    ranks.forEach((rank, rowIndex) => {
+      fileOrder.forEach((file) => {
         const square = files[file] + rank;
         const light = (file + rank) % 2 === 0;
         const piece = currentPuzzlePieces[square] || "";
         const selected = selectedPuzzleSquare === square;
-        const side = piece === "♚" ? "black" : piece ? "white" : "empty";
-        const coordinate = (file === 0 || rank === 1) ? square : "";
-        html += `<button type="button" class="sb-puzzle-square ${light ? "is-light" : "is-dark"}${selected ? " is-selected" : ""}" data-puzzle-square="${square}" data-side="${side}" aria-label="${square}${piece ? " " + piece : ""}" ${puzzleSolved ? "disabled" : ""}><span class="sb-puzzle-piece">${piece}</span>${coordinate ? `<span class="sb-puzzle-coordinate" data-puzzle-coordinate>${coordinate}</span>` : ""}</button>`;
-      }
-    }
+        const side = pieceColor(piece) || "empty";
+        const coordinate = (file === fileOrder[0] || rowIndex === 7) ? square : "";
+        html += '<button type="button" class="sb-puzzle-square ' + (light ? "is-light" : "is-dark") +
+          (selected ? " is-selected" : "") + '" data-puzzle-square="' + square + '" data-side="' + side +
+          '" aria-label="' + square + (piece ? " " + piece : "") + '"' +
+          (puzzleSolved || puzzleLoading ? " disabled" : "") + '><span class="sb-puzzle-piece">' + piece +
+          '</span>' + (coordinate ? '<span class="sb-puzzle-coordinate" data-puzzle-coordinate>' + square + '</span>' : "") + '</button>';
+      });
+    });
     board.innerHTML = html;
   }
 
+  function applyPuzzleMove(uci) {
+    const from = uci.slice(0, 2), to = uci.slice(2, 4), promotion = uci[4];
+    const piece = currentPuzzlePieces[from];
+    if (!piece) return;
+    const fromFile = "abcdefgh".indexOf(from[0]), toFile = "abcdefgh".indexOf(to[0]);
+    const fromRank = Number(from[1]), toRank = Number(to[1]);
+    if ((piece === "♙" || piece === "♟") && fromFile !== toFile && !currentPuzzlePieces[to]) {
+      delete currentPuzzlePieces[to[0] + (toRank + (piece === "♙" ? -1 : 1))];
+    }
+    if ((piece === "♔" || piece === "♚") && Math.abs(toFile - fromFile) === 2) {
+      const rank = from[1];
+      const rookFrom = toFile > fromFile ? "h" + rank : "a" + rank;
+      const rookTo = toFile > fromFile ? "f" + rank : "d" + rank;
+      if (currentPuzzlePieces[rookFrom]) {
+        currentPuzzlePieces[rookTo] = currentPuzzlePieces[rookFrom];
+        delete currentPuzzlePieces[rookFrom];
+      }
+    }
+    delete currentPuzzlePieces[from];
+    if (promotion) {
+      const white = pieceColor(piece) === "white";
+      const promoted = { q: white ? "♕" : "♛", r: white ? "♖" : "♜", b: white ? "♗" : "♝", n: white ? "♘" : "♞" }[promotion];
+      currentPuzzlePieces[to] = promoted || piece;
+    } else currentPuzzlePieces[to] = piece;
+    puzzleEnPassantSquare = null;
+  }
+
   function handlePuzzleSquare(square) {
-    if (!currentPuzzlePieces || puzzleSolved) return;
+    if (!currentPuzzlePieces || puzzleSolved || puzzleLoading) return;
     const piece = currentPuzzlePieces[square];
     const feedback = document.getElementById("sb-puzzle-feedback");
     if (!selectedPuzzleSquare) {
-      if (!piece || !["♔", "♕", "♖", "♗", "♘", "♙"].includes(piece)) {
-        if (feedback) feedback.textContent = "Choose a white piece first.";
+      if (!piece || pieceColor(piece) !== puzzleSolverColor) {
+        if (feedback) feedback.textContent = "Choose a " + puzzleSolverColor + " piece first.";
         return;
       }
       selectedPuzzleSquare = square;
@@ -198,24 +328,32 @@
       renderPuzzleBoard();
       return;
     }
-    const puzzleSolution = CHESS_PUZZLES[waitPuzzleIndex].puzzleSolution;
-    if (selectedPuzzleSquare === puzzleSolution.from && square === puzzleSolution.to) {
-      currentPuzzlePieces[square] = currentPuzzlePieces[selectedPuzzleSquare];
-      delete currentPuzzlePieces[selectedPuzzleSquare];
-      puzzleSolved = true;
+    const expected = puzzleSolutionMoves[puzzleSolutionIndex];
+    if (expected && selectedPuzzleSquare === expected.slice(0, 2) && square === expected.slice(2, 4)) {
+      applyPuzzleMove(expected);
+      puzzleSolutionIndex += 1;
       selectedPuzzleSquare = "";
-      if (feedback) feedback.textContent = "Checkmate! Nicely spotted. The builder is still working.";
+      if (puzzleSolutionIndex < puzzleSolutionMoves.length) {
+        applyPuzzleMove(puzzleSolutionMoves[puzzleSolutionIndex]);
+        puzzleSolutionIndex += 1;
+      }
+      if (puzzleSolutionIndex >= puzzleSolutionMoves.length) {
+        puzzleSolved = true;
+        if (feedback) feedback.textContent = "Solved! The full tactical line is yours. The builder is still working.";
+      } else if (feedback) feedback.textContent = "Correct — now find the next move in the line.";
       renderPuzzleBoard();
       return;
     }
     selectedPuzzleSquare = "";
-    if (feedback) feedback.textContent = "Not that move — give it another try.";
+    if (feedback) feedback.textContent = "Not that move — try another line.";
     renderPuzzleBoard();
   }
 
   function nextPuzzle() {
     waitPuzzleIndex = (waitPuzzleIndex + 1) % CHESS_PUZZLES.length;
     loadCurrentPuzzle();
+    const requestId = ++puzzleRequestSequence;
+    void loadRandomPuzzle(requestId);
   }
 
   function mount() {
@@ -244,7 +382,7 @@
             <div class="sb-wait-heading"><h3 id="sb-wait-title">Still thinking…</h3><span id="sb-wait-elapsed" class="sb-wait-elapsed" aria-live="off">Elapsed: 00:30</span></div>
             <p id="sb-puzzle-prompt" class="sb-puzzle-prompt"></p>
             <div id="sb-puzzle-board" class="sb-puzzle-board" role="group" aria-label="Interactive chess puzzle board"></div>
-            <div class="sb-puzzle-footer"><span id="sb-puzzle-feedback" aria-live="polite">Select the white piece, then its destination.</span><button type="button" class="button secondary" data-keep-enabled data-action="puzzle-next">Next puzzle</button></div>
+            <div class="sb-puzzle-footer"><span id="sb-puzzle-feedback" aria-live="polite">Select the side-to-move piece, then its destination.</span><button type="button" class="button secondary" data-keep-enabled data-action="puzzle-next">Next puzzle</button></div>
             <p class="sb-wait-note">The server builder is still working in the background. This puzzle won't interrupt or restart it.</p>
           </div>
         </section>
