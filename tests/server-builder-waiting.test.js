@@ -6,12 +6,12 @@ const source = await readFile(new URL("../server-builder.js", import.meta.url), 
 const styles = await readFile(new URL("../server-builder.css", import.meta.url), "utf8");
 
 test("long-wait chess popup wraps initial and follow-up question generation", () => {
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("question"/);
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("question"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("question"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("question"/);
 });
 
 test("long-wait chess popup wraps server-plan generation", () => {
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("plan"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("plan"/);
 });
 
 test("waiting puzzle appears after 30 seconds and closes when its request settles", () => {
