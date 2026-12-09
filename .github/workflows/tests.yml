@@ -21,4 +21,4 @@ jobs:
       - run: node --test lib/serverBuilderAuth.test.js lib/guildVisibility.test.js tests/server-builder-picker.test.js tests/server-builder-waiting.test.js tests/server-builder-start-modes.test.js
       - name: Verify builder assets are wired into both dashboard loaders
         run: |
-          node --input-type=module -e 'import fs from "node:fs"; const index=fs.readFileSync("index.html","utf8"); const dashboard=fs.readFileSync("dashboard.html","utf8"); for (const [file,source] of [["index.html",index],["dashboard.html",dashboard]]) { for (const asset of ["server-builder.js?v=9","server-builder.css?v=9"]) if (!source.includes(asset)) throw new Error(file + " is missing " + asset); }'
+          node --input-type=module -e 'import fs from "node:fs"; const index=fs.readFileSync("index.html","utf8"); const dashboard=fs.readFileSync("dashboard.html","utf8"); for (const [file,source] of [["index.html",index],["dashboard.html",dashboard]]) { for (const asset of ["server-builder.js?v=10","server-builder.css?v=10"]) if (!source.includes(asset)) throw new Error(file + " is missing " + asset); }'
