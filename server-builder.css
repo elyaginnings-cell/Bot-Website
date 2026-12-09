@@ -286,3 +286,71 @@
   border-radius: 999px;
   background: rgba(255,255,255,.7);
 }
+
+
+/* Chess puzzle board: fixed 8x8 geometry, clear piece contrast, and coordinates. */
+#server-builder .sb-puzzle-board {
+  direction: ltr;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  width: min(100%, 380px);
+  aspect-ratio: 1 / 1;
+  border: 5px solid #604833;
+  background: #604833;
+  gap: 0;
+}
+#server-builder .sb-puzzle-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  line-height: 1;
+  box-shadow: none;
+  appearance: none;
+}
+#server-builder .sb-puzzle-square.is-light { background: #f0d9b5; }
+#server-builder .sb-puzzle-square.is-dark { background: #b58863; }
+#server-builder .sb-puzzle-piece {
+  display: block;
+  position: relative;
+  z-index: 1;
+  font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif;
+  font-size: clamp(1.7rem, 8vw, 2.8rem);
+  line-height: 1;
+  user-select: none;
+}
+#server-builder .sb-puzzle-square[data-side="white"] .sb-puzzle-piece {
+  color: #fffdf5;
+  -webkit-text-stroke: 1px #493a2c;
+  text-shadow: 0 2px 2px rgba(30,20,10,.65);
+}
+#server-builder .sb-puzzle-square[data-side="black"] .sb-puzzle-piece {
+  color: #211b17;
+  -webkit-text-stroke: .5px #fff2dc;
+  text-shadow: 0 1px 1px rgba(255,255,255,.35);
+}
+#server-builder .sb-puzzle-coordinate {
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  z-index: 2;
+  font: 600 clamp(.48rem, 1.6vw, .62rem)/1 ui-monospace, monospace;
+  opacity: .72;
+  color: #302318;
+  pointer-events: none;
+}
+#server-builder .sb-puzzle-square.is-selected {
+  background: #f5df57;
+  box-shadow: inset 0 0 0 3px #8b7117;
+}
+#server-builder .sb-puzzle-square:focus-visible {
+  outline: 3px solid #7b3f9d;
+  outline-offset: -3px;
+}
