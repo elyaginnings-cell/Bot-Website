@@ -38,7 +38,7 @@ test("temporary plan outages trigger another automatic request without another b
   assert.match(source, /async function retryTemporaryRequest\(/);
   assert.match(source, /retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("plan"/);
   assert.match(source, /AI provider is temporarily unavailable\. Retrying automatically/);
-  assert.match(source, /MAX_AUTOMATIC_REQUEST_CYCLES\s*=\s*2/);
+  assert.match(source, /MAX_AUTOMATIC_REQUEST_CYCLES\s*=\s*3/);
 });
 
 
