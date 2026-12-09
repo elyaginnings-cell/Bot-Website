@@ -302,7 +302,8 @@
     const data = await runWithWaitPuzzle(() => retryTemporaryRequest(() => api("question", {
       guildId: state.guildId, mode: state.mode,
       description: state.description, answers: state.answers
-    })));\n    if (data.complete) {
+    })));
+    if (data.complete) {
       document.getElementById("sb-question-panel").hidden = false;
       document.getElementById("sb-question-panel").innerHTML = `
         <div class="sb-panel-heading"><span class="eyebrow">CLARIFICATIONS COMPLETE</span><h3>Ready to draft the server.</h3><p>The AI has enough information to propose a structure. You can still refine it after reviewing the preview.</p></div>
@@ -348,7 +349,8 @@
       const data = await runWithWaitPuzzle(() => retryTemporaryRequest(() => api("plan", {
         guildId: state.guildId, mode: state.mode,
         description: state.description, answers: state.answers
-      })));\n      state.sessionId = data.sessionId;
+      })));
+      state.sessionId = data.sessionId;
       state.plan = data.plan;
       state.planHash = data.planHash;
       await loadPreflight();
