@@ -4,13 +4,15 @@
   window.__aiServerBuilderV2 = true;
 
   const WAIT_PUZZLE_DELAY_MS = 30000;
-  const MAX_AUTOMATIC_REQUEST_CYCLES = 2;
-  const AUTOMATIC_RETRY_DELAY_MS = 5000;
+  const MAX_AUTOMATIC_REQUEST_CYCLES = 3;
+  const AUTOMATIC_RETRY_DELAYS_MS = [10000, 20000, 30000];
   const CHESS_PUZZLES = [
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f6: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", g6: "♔", f7: "♕" }, puzzleSolution: { from: "f7", to: "f8" } }
   ];
   let waitPuzzleTimerSequence = 0;
+  let waitPuzzleStartedAt = 0;
+  let waitPuzzleElapsedTimer = 0;
   let waitPuzzleIndex = 0;
   let waitPuzzleHasAppeared = false;
   let selectedPuzzleSquare = "";
@@ -88,13 +90,14 @@
           || /temporarily unavailable|HTTP 502|HTTP 503|HTTP 504|network|fetch failed|failed to fetch|networkerror|load failed|socket|timeout/i.test(message);
         if (permanent || !temporary || attempt === MAX_AUTOMATIC_REQUEST_CYCLES) throw error;
         setStatus("AI provider is temporarily unavailable. Retrying automatically…", "warning");
-        await new Promise((resolve) => window.setTimeout(resolve, AUTOMATIC_RETRY_DELAY_MS));
+        await new Promise((resolve) => window.setTimeout(resolve, AUTOMATIC_RETRY_DELAYS_MS[attempt - 1] || 30000));
       }
     }
   }
 
   function runWithWaitPuzzle(request) {
     const sequence = ++waitPuzzleTimerSequence;
+    waitPuzzleStartedAt = Date.now();
     const timer = window.setTimeout(() => {
       if (sequence === waitPuzzleTimerSequence) showWaitPuzzle();
     }, WAIT_PUZZLE_DELAY_MS);
@@ -111,11 +114,25 @@
     waitPuzzleHasAppeared = true;
     if (!currentPuzzlePieces) loadCurrentPuzzle();
     modal.hidden = false;
+    updateWaitElapsed();
+    window.clearInterval(waitPuzzleElapsedTimer);
+    waitPuzzleElapsedTimer = window.setInterval(updateWaitElapsed, 1000);
+  }
+
+  function updateWaitElapsed() {
+    const target = document.getElementById("sb-wait-elapsed");
+    if (!target || !waitPuzzleStartedAt) return;
+    const seconds = Math.max(0, Math.floor((Date.now() - waitPuzzleStartedAt) / 1000));
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const remainder = String(seconds % 60).padStart(2, "0");
+    target.textContent = `Elapsed: ${minutes}:${remainder}`;
   }
 
   function hideWaitPuzzle() {
     const modal = document.getElementById("sb-wait-puzzle");
     if (modal) modal.hidden = true;
+    window.clearInterval(waitPuzzleElapsedTimer);
+    waitPuzzleElapsedTimer = 0;
     selectedPuzzleSquare = "";
     currentPuzzlePieces = null;
     puzzleSolved = false;
@@ -211,7 +228,7 @@
         <section id="sb-wait-puzzle" class="sb-wait-puzzle" hidden role="dialog" aria-modal="true" aria-labelledby="sb-wait-title">
           <div class="sb-wait-card">
             <div class="sb-wait-top"><span class="eyebrow">A LITTLE CHESS BREAK</span><button type="button" class="sb-wait-close" data-keep-enabled data-action="puzzle-close" aria-label="Hide chess puzzle">×</button></div>
-            <h3 id="sb-wait-title">Still thinking…</h3>
+            <div class="sb-wait-heading"><h3 id="sb-wait-title">Still thinking…</h3><span id="sb-wait-elapsed" class="sb-wait-elapsed" aria-live="off">Elapsed: 00:30</span></div>
             <p id="sb-puzzle-prompt" class="sb-puzzle-prompt"></p>
             <div id="sb-puzzle-board" class="sb-puzzle-board" role="group" aria-label="Interactive chess puzzle board"></div>
             <div class="sb-puzzle-footer"><span id="sb-puzzle-feedback" aria-live="polite">Select the white piece, then its destination.</span><button type="button" class="button secondary" data-keep-enabled data-action="puzzle-next">Next puzzle</button></div>
