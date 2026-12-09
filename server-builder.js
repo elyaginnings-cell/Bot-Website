@@ -250,6 +250,7 @@
       if (requestId === puzzleRequestSequence) {
         puzzleLoading = false;
         if (nextButton) nextButton.disabled = false;
+        renderPuzzleBoard();
       }
     }
   }
