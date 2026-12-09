@@ -35,10 +35,19 @@
   let puzzleRequestSequence = 0;
 
   const state = {
-    guildId: "", mode: "replace", description: "", answers: [],
+    guildId: "", mode: "replace", builderPath: "guided", description: "", answers: [],
     question: null, sessionId: "", plan: null, planHash: "", preflight: null, confirmingApply: false,
     roleSuggestions: [], report: null, approvalId: "", executionState: "", busy: false
   };
+
+  const BUILDER_TEMPLATES = [
+    { id: "gaming-community", name: "Gaming Community", description: "A welcoming gaming community for people who play different games together. Include a friendly member area, game discussion spaces, LFG and voice areas, events, announcements, and a sensible staff structure. Keep the layout flexible so the community can grow." },
+    { id: "roleplay-rpg", name: "Roleplay / RPG Community", description: "A roleplay and RPG community built around collaborative storytelling and organized play. Include spaces for character creation, lore and world information, roleplay scenes, campaigns or sessions, party coordination, creative sharing, and staff moderation. Keep in-character and out-of-character discussion clearly separated." },
+    { id: "general-community", name: "General Community", description: "A welcoming general-purpose community server focused on conversation and making friends. Include clear welcome and rules areas, introductions, general chat, topic-based discussion, media sharing, events, suggestions, and private staff spaces. Keep the structure approachable rather than overwhelming." },
+    { id: "creator-streamer", name: "Creator / Streamer", description: "A community server for a content creator or streamer. Include announcements and content updates, community discussion, media and fan creations, stream notifications, event coordination, feedback, and private creator/moderator workspaces. Make it easy for members to find new content and participate." },
+    { id: "school-study", name: "School / Study", description: "A school and study community for students to learn and work together. Include subject-based study spaces, homework help, resource sharing, study groups, productivity and focus rooms, academic announcements, and carefully permissioned staff or organizer areas. Keep expectations and community guidelines easy to find." },
+    { id: "support-ticket", name: "Support / Ticket Server", description: "A support-focused Discord server where members can request help and staff can manage cases. Include a clear start-here and FAQ area, support ticket entry points, status or updates, private staff triage and discussion spaces, escalation workflows, and concise rules. Prioritize privacy and make it obvious where users should ask for help." }
+  ];
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -371,8 +380,10 @@
         <div class="sb-setup">
           <div class="sb-field"><span>Selected dashboard server</span><div id="sb-selected-guild" class="sb-selected-guild" role="status">Select a server using the dashboard's Server button.</div></div>
           <label class="sb-field"><span>Build mode</span><select id="sb-mode"><option value="replace">Fresh rebuild — clear eligible existing structure first</option><option value="create">Add structure without deleting existing resources</option></select></label>
+          <label class="sb-field sb-full"><span>How would you like to build?</span><select id="sb-start-method"><option value="guided">Guided AI — answer questions together</option><option value="templates">Premade template — choose a starting layout</option><option value="auto">AI Auto-Build — one prompt, no follow-up questions</option></select></label>
+          <label class="sb-field sb-full" id="sb-template-field" hidden><span>Choose a template</span><select id="sb-template"><option value="">Select a server type…</option>${BUILDER_TEMPLATES.map((template) => `<option value="${template.id}">${template.name}</option>`).join("")}</select><small class="sb-muted">The template fills in a starting description. You can edit it before generating the plan.</small></label>
           <label class="sb-field sb-full"><span>Describe the server you want</span><textarea id="sb-description" rows="4" maxlength="8000" placeholder="Example: A cozy gaming community with clear staff roles, game-specific channels, a private staff area, welcome and rules channels, and a simple verification flow."></textarea></label>
-          <div class="sb-actions sb-full"><button class="button" id="sb-start" type="button">Start with AI</button><span id="sb-status" role="status" aria-live="polite">Nothing changes on Discord until you explicitly approve the final plan.</span></div>
+          <div class="sb-actions sb-full"><button class="button" id="sb-start" type="button">Continue with guided questions</button><span id="sb-status" role="status" aria-live="polite">Nothing changes on Discord until you explicitly approve the final plan.</span></div>
         </div>
         <section id="sb-question-panel" class="sb-panel" hidden></section>
         <section id="sb-plan-panel" class="sb-panel" hidden></section>
@@ -395,6 +406,16 @@
     syncSelectedGuild();
   }
 
+  function updateStartModeUI() {
+    const path = document.getElementById("sb-start-method")?.value || "guided";
+    const templateField = document.getElementById("sb-template-field");
+    const startButton = document.getElementById("sb-start");
+    if (templateField) templateField.hidden = path !== "templates";
+    if (startButton) startButton.textContent = path === "guided" ? "Continue with guided questions"
+      : path === "templates" ? "Generate from template" : "Auto-build my server";
+    state.builderPath = path;
+  }
+
   function syncSelectedGuild() {
     const selected = window.selectedServer || null;
     const nextId = selected?.id ? String(selected.id) : "";
@@ -413,6 +434,19 @@
     if (event.target.id === "sb-mode") {
       if (state.answers.length || state.sessionId) resetBuilder();
       state.mode = event.target.value;
+    }
+    if (event.target.id === "sb-start-method") {
+      if (state.answers.length || state.sessionId) resetBuilder();
+      state.builderPath = event.target.value;
+      updateStartModeUI();
+    }
+    if (event.target.id === "sb-template") {
+      const template = BUILDER_TEMPLATES.find((item) => item.id === event.target.value);
+      if (template) {
+        document.getElementById("sb-description").value = template.description;
+        state.description = template.description;
+      }
+      if (state.answers.length || state.sessionId) resetBuilder();
     }
     if (event.target.id === "sb-description") {
       if (state.answers.length || state.sessionId) resetBuilder();
@@ -459,10 +493,12 @@
     state.report = null;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
+    state.builderPath = document.getElementById("sb-start-method")?.value || "guided";
     setBusy(true);
-    setStatus("Thinking through the server structure…");
+    setStatus(state.builderPath === "guided" ? "Thinking through the server structure…" : "Designing your server from the prompt…");
     try {
-      await askNextQuestion();
+      if (state.builderPath === "guided") await askNextQuestion();
+      else await generatePlan();
     } catch (error) {
       setStatus(error.message, "error");
     } finally {
@@ -814,7 +850,8 @@
     state.approvalId = "";
     state.executionState = "";
     state.confirmingApply = false;
-    ["sb-mode", "sb-description"].forEach((id) => { const field = document.getElementById(id); if (field) field.disabled = false; });
+    ["sb-mode", "sb-start-method", "sb-template", "sb-description"].forEach((id) => { const field = document.getElementById(id); if (field) field.disabled = false; });
+    updateStartModeUI();
     document.getElementById("sb-question-panel").hidden = true;
     document.getElementById("sb-plan-panel").hidden = true;
     document.getElementById("sb-report-panel").hidden = true;
