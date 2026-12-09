@@ -40,8 +40,8 @@ test("temporary provider outages retry without a fixed attempt limit", () => {
   assert.match(source, /AI provider is temporarily unavailable\. Retrying automatically/);
 });
 
-test("automatic browser retries deliberately wait longer between failures", () => {
-  assert.match(source, /AUTOMATIC_RETRY_DELAYS_MS\s*=\s*\[10000, 20000, 30000\]/);
+test("automatic browser retries wait a full minute after every transient failure", () => {
+  assert.match(source, /AUTOMATIC_RETRY_DELAYS_MS\s*=\s*\[60000\]/);
   assert.match(source, /Math\.min\(attempt - 1, AUTOMATIC_RETRY_DELAYS_MS\.length - 1\)/);
 });
 
@@ -53,10 +53,15 @@ test("chess popup displays an elapsed timer while the request continues", () => 
   assert.match(styles, /\.sb-wait-elapsed/);
 });
 
-test("chess break can load a large pool of advanced multi-move puzzles", () => {\n  assert.match(source, /chess-puzzle-api|chess\\.mauriulloa\\.com/);\n  assert.match(source, /ratingMin=1800&ratingMax=2600/);\n  assert.match(source, /function parsePuzzleFen\\(/);\n  assert.match(source, /puzzleSolutionMoves/);\n  assert.match(source, /function applyPuzzleMove\\(/);
+test("chess break loads a large pool of advanced multi-move puzzles", () => {
+  assert.match(source, /chess\.mauriulloa\.com\/v1\/puzzles/);
+  assert.match(source, /ratingMin=1800&ratingMax=2600/);
+  assert.match(source, /function parsePuzzleFen\(/);
+  assert.match(source, /puzzleSolutionMoves/);
+  assert.match(source, /function applyPuzzleMove\(/);
+  assert.match(source, /function pieceColor\(/);
+  assert.match(source, /puzzleOrientation = puzzle\.solverColor/);
   assert.match(source, /const CHESS_PUZZLES = \[([\s\S]*?)\];/);
   assert.match(source, /CHESS_PUZZLES\.length < 8/);
   assert.match(source, /data-puzzle-coordinate/);
-  assert.match(source, /rank >= 1/);
-  assert.match(source, /file < 8/);
 });
