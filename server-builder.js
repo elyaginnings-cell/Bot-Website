@@ -1,7 +1,19 @@
 (function () {
   "use strict";
-  if (window.__aiServerBuilderV1) return;
-  window.__aiServerBuilderV1 = true;
+  if (window.__aiServerBuilderV2) return;
+  window.__aiServerBuilderV2 = true;
+
+  const WAIT_PUZZLE_DELAY_MS = 30000;
+  const CHESS_PUZZLES = [
+    { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f6: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", g6: "♔", f7: "♕" }, puzzleSolution: { from: "f7", to: "f8" } }
+  ];
+  let waitPuzzleTimerSequence = 0;
+  let waitPuzzleIndex = 0;
+  let waitPuzzleHasAppeared = false;
+  let selectedPuzzleSquare = "";
+  let currentPuzzlePieces = null;
+  let puzzleSolved = false;
 
   const state = {
     guildId: "", mode: "replace", description: "", answers: [],
@@ -59,6 +71,102 @@
     });
   }
 
+
+  function runWithWaitPuzzle(request) {
+    const sequence = ++waitPuzzleTimerSequence;
+    const timer = window.setTimeout(() => {
+      if (sequence === waitPuzzleTimerSequence) showWaitPuzzle();
+    }, WAIT_PUZZLE_DELAY_MS);
+    return Promise.resolve().then(request).finally(() => {
+      window.clearTimeout(timer);
+      if (sequence === waitPuzzleTimerSequence) hideWaitPuzzle();
+    });
+  }
+
+  function showWaitPuzzle() {
+    const modal = document.getElementById("sb-wait-puzzle");
+    if (!modal) return;
+    if (waitPuzzleHasAppeared) waitPuzzleIndex = (waitPuzzleIndex + 1) % CHESS_PUZZLES.length;
+    waitPuzzleHasAppeared = true;
+    if (!currentPuzzlePieces) loadCurrentPuzzle();
+    modal.hidden = false;
+  }
+
+  function hideWaitPuzzle() {
+    const modal = document.getElementById("sb-wait-puzzle");
+    if (modal) modal.hidden = true;
+    selectedPuzzleSquare = "";
+    currentPuzzlePieces = null;
+    puzzleSolved = false;
+  }
+
+  function loadCurrentPuzzle() {
+    const puzzle = CHESS_PUZZLES[waitPuzzleIndex];
+    currentPuzzlePieces = { ...puzzle.pieces };
+    selectedPuzzleSquare = "";
+    puzzleSolved = false;
+    const prompt = document.getElementById("sb-puzzle-prompt");
+    const feedback = document.getElementById("sb-puzzle-feedback");
+    if (prompt) prompt.textContent = puzzle.prompt;
+    if (feedback) feedback.textContent = "Select the white piece, then its destination.";
+    renderPuzzleBoard();
+  }
+
+  function renderPuzzleBoard() {
+    const board = document.getElementById("sb-puzzle-board");
+    if (!board || !currentPuzzlePieces) return;
+    const files = "abcdefgh";
+    let html = "";
+    for (let rank = 8; rank >= 1; rank -= 1) {
+      for (let file = 0; file < 8; file += 1) {
+        const square = files[file] + rank;
+        const light = (file + rank) % 2 === 0;
+        const piece = currentPuzzlePieces[square] || "";
+        const selected = selectedPuzzleSquare === square;
+        html += `<button type="button" class="sb-puzzle-square ${light ? "is-light" : "is-dark"}${selected ? " is-selected" : ""}" data-puzzle-square="${square}" aria-label="${square}${piece ? " " + piece : ""}" ${puzzleSolved ? "disabled" : ""}>${piece}</button>`;
+      }
+    }
+    board.innerHTML = html;
+  }
+
+  function handlePuzzleSquare(square) {
+    if (!currentPuzzlePieces || puzzleSolved) return;
+    const piece = currentPuzzlePieces[square];
+    const feedback = document.getElementById("sb-puzzle-feedback");
+    if (!selectedPuzzleSquare) {
+      if (!piece || !["♔", "♕", "♖", "♗", "♘", "♙"].includes(piece)) {
+        if (feedback) feedback.textContent = "Choose a white piece first.";
+        return;
+      }
+      selectedPuzzleSquare = square;
+      renderPuzzleBoard();
+      return;
+    }
+    if (square === selectedPuzzleSquare) {
+      selectedPuzzleSquare = "";
+      renderPuzzleBoard();
+      return;
+    }
+    const puzzleSolution = CHESS_PUZZLES[waitPuzzleIndex].puzzleSolution;
+    if (selectedPuzzleSquare === puzzleSolution.from && square === puzzleSolution.to) {
+      currentPuzzlePieces[square] = currentPuzzlePieces[selectedPuzzleSquare];
+      delete currentPuzzlePieces[selectedPuzzleSquare];
+      puzzleSolved = true;
+      selectedPuzzleSquare = "";
+      if (feedback) feedback.textContent = "Checkmate! Nicely spotted. The builder is still working.";
+      renderPuzzleBoard();
+      return;
+    }
+    selectedPuzzleSquare = "";
+    if (feedback) feedback.textContent = "Not that move — give it another try.";
+    renderPuzzleBoard();
+  }
+
+  function nextPuzzle() {
+    waitPuzzleIndex = (waitPuzzleIndex + 1) % CHESS_PUZZLES.length;
+    loadCurrentPuzzle();
+  }
+
   function mount() {
     const root = host();
     if (!root || root.dataset.ready === "1") return;
@@ -79,6 +187,16 @@
         <section id="sb-question-panel" class="sb-panel" hidden></section>
         <section id="sb-plan-panel" class="sb-panel" hidden></section>
         <section id="sb-report-panel" class="sb-panel" hidden></section>
+        <section id="sb-wait-puzzle" class="sb-wait-puzzle" hidden role="dialog" aria-modal="true" aria-labelledby="sb-wait-title">
+          <div class="sb-wait-card">
+            <div class="sb-wait-top"><span class="eyebrow">A LITTLE CHESS BREAK</span><button type="button" class="sb-wait-close" data-keep-enabled data-action="puzzle-close" aria-label="Hide chess puzzle">×</button></div>
+            <h3 id="sb-wait-title">Still thinking…</h3>
+            <p id="sb-puzzle-prompt" class="sb-puzzle-prompt"></p>
+            <div id="sb-puzzle-board" class="sb-puzzle-board" role="group" aria-label="Interactive chess puzzle board"></div>
+            <div class="sb-puzzle-footer"><span id="sb-puzzle-feedback" aria-live="polite">Select the white piece, then its destination.</span><button type="button" class="button secondary" data-keep-enabled data-action="puzzle-next">Next puzzle</button></div>
+            <p class="sb-wait-note">The server builder is still working in the background. This puzzle won't interrupt or restart it.</p>
+          </div>
+        </section>
         <div class="sb-footnote">Requires Discord Administrator permission. This builder creates roles, categories, channels and permissions, then applies the selected built-in Coffee Shop system toggles and refreshes this server’s slash commands. It does not install external bots or change server-wide Discord verification settings, integrations or messages. Discord does not support custom installed fonts; the builder uses supported Unicode styling and emoji. Replacement deletes are irreversible, and partial results are reported honestly.</div>
       </div>`;
     root.addEventListener("click", handleClick);
@@ -113,10 +231,19 @@
   }
 
   async function handleClick(event) {
+    const squareButton = event.target?.closest?.("button[data-puzzle-square]");
+    if (squareButton) {
+      event.preventDefault();
+      handlePuzzleSquare(squareButton.dataset.puzzleSquare);
+      return;
+    }
     const button = event.target?.closest?.("button[data-action]");
-    if (!button || state.busy) return;
-    event.preventDefault();
+    if (!button) return;
     const action = button.dataset.action;
+    if (action === "puzzle-next") { event.preventDefault(); nextPuzzle(); return; }
+    if (action === "puzzle-close") { event.preventDefault(); document.getElementById("sb-wait-puzzle").hidden = true; return; }
+    if (state.busy && !action.startsWith("puzzle-")) return;
+    event.preventDefault();
     if (action === "answer") return submitAnswer();
     if (action === "generate") return generatePlan();
     if (action === "refine") return refinePlan();
@@ -154,10 +281,10 @@
   }
 
   async function askNextQuestion() {
-    const data = await api("question", {
+    const data = await runWithWaitPuzzle(() => api("question", {
       guildId: state.guildId, mode: state.mode,
       description: state.description, answers: state.answers
-    });
+    }));
     if (data.complete) {
       document.getElementById("sb-question-panel").hidden = false;
       document.getElementById("sb-question-panel").innerHTML = `
@@ -201,10 +328,10 @@
     setBusy(true);
     setStatus("Generating and validating your server plan…");
     try {
-      const data = await api("plan", {
+      const data = await runWithWaitPuzzle(() => api("plan", {
         guildId: state.guildId, mode: state.mode,
         description: state.description, answers: state.answers
-      });
+      }));
       state.sessionId = data.sessionId;
       state.plan = data.plan;
       state.planHash = data.planHash;

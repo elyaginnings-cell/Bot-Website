@@ -18,7 +18,7 @@ jobs:
           node-version: 24
       - run: npm install --no-audit --no-fund
       - run: node --check api/guilds.js && node --check lib/serverBuilderAuth.js && node --check lib/guildVisibility.js && node --check server-builder.js && node --check dashboard-menu-page.js
-      - run: node --test lib/serverBuilderAuth.test.js lib/guildVisibility.test.js tests/server-builder-picker.test.js
+      - run: node --test lib/serverBuilderAuth.test.js lib/guildVisibility.test.js tests/server-builder-picker.test.js tests/server-builder-waiting.test.js
       - name: Verify builder assets are wired into both dashboard loaders
         run: |
-          node --input-type=module -e 'import fs from "node:fs"; const index=fs.readFileSync("index.html","utf8"); const dashboard=fs.readFileSync("dashboard.html","utf8"); for (const [file,source] of [["index.html",index],["dashboard.html",dashboard]]) { for (const asset of ["server-builder.js?v=3","server-builder.css?v=4"]) if (!source.includes(asset)) throw new Error(file + " is missing " + asset); }'
+          node --input-type=module -e 'import fs from "node:fs"; const index=fs.readFileSync("index.html","utf8"); const dashboard=fs.readFileSync("dashboard.html","utf8"); for (const [file,source] of [["index.html",index],["dashboard.html",dashboard]]) { for (const asset of ["server-builder.js?v=4","server-builder.css?v=5"]) if (!source.includes(asset)) throw new Error(file + " is missing " + asset); }'

@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../server-builder.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../server-builder.css", import.meta.url), "utf8");
+
+test("long-wait chess popup wraps initial and follow-up question generation", () => {
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("question"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("question"/);
+});
+
+test("long-wait chess popup wraps server-plan generation", () => {
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("plan"/);
+});
+
+test("waiting puzzle appears after 30 seconds and closes when its request settles", () => {
+  assert.match(source, /WAIT_PUZZLE_DELAY_MS\s*=\s*30000/);
+  assert.match(source, /clearTimeout\(/);
+  assert.match(source, /hideWaitPuzzle\(/);
+  assert.match(styles, /\.sb-wait-puzzle/);
+});
+
+test("chess puzzle is interactive and does not cancel the AI request", () => {
+  assert.match(source, /data-puzzle-square/);
+  assert.match(source, /puzzleSolution/);
+  assert.match(source, /window\.setTimeout/);
+  assert.doesNotMatch(source, /AbortController/);
+});
+
+test("puzzle controls stay usable while the builder is busy and puzzles rotate between waits", () => {
+  assert.match(source, /data-keep-enabled data-action="puzzle-close"/);
+  assert.match(source, /data-keep-enabled data-action="puzzle-next"/);
+  assert.match(source, /waitPuzzleHasAppeared/);
+});
