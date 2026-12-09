@@ -185,6 +185,9 @@
     grid-column: 2;
     grid-row: 2;
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
     width: 100%;
     min-width: 0;
     max-width: none;
@@ -199,7 +202,17 @@
     gap: 7px;
   }
   body[data-coffee-theme] #app .account-info { display: none !important; }
-  body[data-coffee-theme] #app .logout-btn { display: none !important; }
+  body[data-coffee-theme] #app .logout-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px !important;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
 
   body[data-coffee-theme] #app .server-bar.service-ticket {
     display: flex;
