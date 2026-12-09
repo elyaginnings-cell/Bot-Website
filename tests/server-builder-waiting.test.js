@@ -40,3 +40,17 @@ test("temporary plan outages trigger another automatic request without another b
   assert.match(source, /AI provider is temporarily unavailable\. Retrying automatically/);
   assert.match(source, /MAX_AUTOMATIC_REQUEST_CYCLES\s*=\s*2/);
 });
+
+
+test("automatic browser retries deliberately wait longer between failures", () => {
+  assert.match(source, /AUTOMATIC_RETRY_DELAYS_MS\s*=\s*\[10000, 20000, 30000\]/);
+  assert.match(source, /AUTOMATIC_RETRY_DELAYS_MS\[attempt - 1\]/);
+});
+
+test("chess popup displays an elapsed timer while the request continues", () => {
+  assert.match(source, /id="sb-wait-elapsed"/);
+  assert.match(source, /function updateWaitElapsed\(/);
+  assert.match(source, /window\.setInterval\(updateWaitElapsed, 1000\)/);
+  assert.match(source, /window\.clearInterval\(waitPuzzleElapsedTimer\)/);
+  assert.match(styles, /\.sb-wait-elapsed/);
+});
