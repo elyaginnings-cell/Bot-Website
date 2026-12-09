@@ -33,3 +33,10 @@ test("puzzle controls stay usable while the builder is busy and puzzles rotate b
   assert.match(source, /data-keep-enabled data-action="puzzle-next"/);
   assert.match(source, /waitPuzzleHasAppeared/);
 });
+
+test("temporary plan outages trigger another automatic request without another button click", () => {
+  assert.match(source, /async function retryTemporaryRequest\(/);
+  assert.match(source, /retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("plan"/);
+  assert.match(source, /AI provider is temporarily unavailable\. Retrying automatically/);
+  assert.match(source, /MAX_AUTOMATIC_REQUEST_CYCLES\s*=\s*2/);
+});
