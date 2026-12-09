@@ -6,12 +6,12 @@ const source = await readFile(new URL("../server-builder.js", import.meta.url), 
 const styles = await readFile(new URL("../server-builder.css", import.meta.url), "utf8");
 
 test("long-wait chess popup wraps initial and follow-up question generation", () => {
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("question"/);
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("question"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("question"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("question"/);
 });
 
 test("long-wait chess popup wraps server-plan generation", () => {
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*api\("plan"/);
+  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("plan"/);
 });
 
 test("waiting puzzle appears after 30 seconds and closes when its request settles", () => {
@@ -32,4 +32,11 @@ test("puzzle controls stay usable while the builder is busy and puzzles rotate b
   assert.match(source, /data-keep-enabled data-action="puzzle-close"/);
   assert.match(source, /data-keep-enabled data-action="puzzle-next"/);
   assert.match(source, /waitPuzzleHasAppeared/);
+});
+
+test("temporary plan outages trigger another automatic request without another button click", () => {
+  assert.match(source, /async function retryTemporaryRequest\(/);
+  assert.match(source, /retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("plan"/);
+  assert.match(source, /AI provider is temporarily unavailable\. Retrying automatically/);
+  assert.match(source, /MAX_AUTOMATIC_REQUEST_CYCLES\s*=\s*2/);
 });

@@ -4,6 +4,8 @@
   window.__aiServerBuilderV2 = true;
 
   const WAIT_PUZZLE_DELAY_MS = 30000;
+  const MAX_AUTOMATIC_REQUEST_CYCLES = 2;
+  const AUTOMATIC_RETRY_DELAY_MS = 5000;
   const CHESS_PUZZLES = [
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f6: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", g6: "♔", f7: "♕" }, puzzleSolution: { from: "f7", to: "f8" } }
@@ -43,6 +45,7 @@
     if (!response.ok && response.status !== 207) {
       const details = Array.isArray(data.details) ? data.details : Array.isArray(data.validationErrors) ? data.validationErrors : [];
       const error = new Error([data.error || "The Server Builder request failed.", ...details].join(" — "));
+      error.status = response.status;
       error.details = details;
       throw error;
     }
@@ -71,6 +74,24 @@
     });
   }
 
+
+
+  async function retryTemporaryRequest(request) {
+    for (let attempt = 1; attempt <= MAX_AUTOMATIC_REQUEST_CYCLES; attempt += 1) {
+      try {
+        return await request();
+      } catch (error) {
+        const message = String(error?.message || error);
+        const permanent = /quota.{0,30}(exhaust|exceed)|exceed.{0,30}quota|billing|invalid api key|credentials|HTTP 401|HTTP 403/i.test(message);
+        const temporary = [429, 502, 503, 504].includes(Number(error?.status)) && /rate.?limit|temporarily unavailable|HTTP 429/i.test(message)
+          || [502, 503, 504].includes(Number(error?.status))
+          || /temporarily unavailable|HTTP 502|HTTP 503|HTTP 504|network|fetch failed|failed to fetch|networkerror|load failed|socket|timeout/i.test(message);
+        if (permanent || !temporary || attempt === MAX_AUTOMATIC_REQUEST_CYCLES) throw error;
+        setStatus("AI provider is temporarily unavailable. Retrying automatically…", "warning");
+        await new Promise((resolve) => window.setTimeout(resolve, AUTOMATIC_RETRY_DELAY_MS));
+      }
+    }
+  }
 
   function runWithWaitPuzzle(request) {
     const sequence = ++waitPuzzleTimerSequence;
@@ -281,10 +302,10 @@
   }
 
   async function askNextQuestion() {
-    const data = await runWithWaitPuzzle(() => api("question", {
+    const data = await runWithWaitPuzzle(() => retryTemporaryRequest(() => api("question", {
       guildId: state.guildId, mode: state.mode,
       description: state.description, answers: state.answers
-    }));
+    })));
     if (data.complete) {
       document.getElementById("sb-question-panel").hidden = false;
       document.getElementById("sb-question-panel").innerHTML = `
@@ -328,10 +349,10 @@
     setBusy(true);
     setStatus("Generating and validating your server plan…");
     try {
-      const data = await runWithWaitPuzzle(() => api("plan", {
+      const data = await runWithWaitPuzzle(() => retryTemporaryRequest(() => api("plan", {
         guildId: state.guildId, mode: state.mode,
         description: state.description, answers: state.answers
-      }));
+      })));
       state.sessionId = data.sessionId;
       state.plan = data.plan;
       state.planHash = data.planHash;
