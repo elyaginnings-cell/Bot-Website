@@ -7,7 +7,6 @@ const styles = await readFile(new URL("../server-builder.css", import.meta.url),
 
 test("long-wait chess popup wraps initial and follow-up question generation", () => {
   assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("question"/);
-  assert.match(source, /runWithWaitPuzzle\(\s*\(\)\s*=>\s*retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("question"/);
 });
 
 test("long-wait chess popup wraps server-plan generation", () => {
@@ -34,17 +33,16 @@ test("puzzle controls stay usable while the builder is busy and puzzles rotate b
   assert.match(source, /waitPuzzleHasAppeared/);
 });
 
-test("temporary plan outages trigger another automatic request without another button click", () => {
+test("temporary provider outages retry without a fixed attempt limit", () => {
   assert.match(source, /async function retryTemporaryRequest\(/);
-  assert.match(source, /retryTemporaryRequest\(\s*\(\)\s*=>\s*api\("plan"/);
+  assert.match(source, /while \(true\)/);
+  assert.doesNotMatch(source, /MAX_AUTOMATIC_REQUEST_CYCLES/);
   assert.match(source, /AI provider is temporarily unavailable\. Retrying automatically/);
-  assert.match(source, /MAX_AUTOMATIC_REQUEST_CYCLES\s*=\s*3/);
 });
-
 
 test("automatic browser retries deliberately wait longer between failures", () => {
   assert.match(source, /AUTOMATIC_RETRY_DELAYS_MS\s*=\s*\[10000, 20000, 30000\]/);
-  assert.match(source, /AUTOMATIC_RETRY_DELAYS_MS\[attempt - 1\]/);
+  assert.match(source, /Math\.min\(attempt - 1, AUTOMATIC_RETRY_DELAYS_MS\.length - 1\)/);
 });
 
 test("chess popup displays an elapsed timer while the request continues", () => {
@@ -53,4 +51,12 @@ test("chess popup displays an elapsed timer while the request continues", () => 
   assert.match(source, /window\.setInterval\(updateWaitElapsed, 1000\)/);
   assert.match(source, /window\.clearInterval\(waitPuzzleElapsedTimer\)/);
   assert.match(styles, /\.sb-wait-elapsed/);
+});
+
+test("chess break contains at least eight coordinate-labelled puzzles on a correctly ordered 8x8 board", () => {
+  assert.match(source, /const CHESS_PUZZLES = \[([\s\S]*?)\];/);
+  assert.match(source, /CHESS_PUZZLES\.length < 8/);
+  assert.match(source, /data-puzzle-coordinate/);
+  assert.match(source, /rank >= 1/);
+  assert.match(source, /file < 8/);
 });

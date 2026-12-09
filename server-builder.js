@@ -4,12 +4,18 @@
   window.__aiServerBuilderV2 = true;
 
   const WAIT_PUZZLE_DELAY_MS = 30000;
-  const MAX_AUTOMATIC_REQUEST_CYCLES = 3;
   const AUTOMATIC_RETRY_DELAYS_MS = [10000, 20000, 30000];
   const CHESS_PUZZLES = [
     { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f6: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
-    { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", g6: "♔", f7: "♕" }, puzzleSolution: { from: "f7", to: "f8" } }
+    { prompt: "White to move: find checkmate in one.", pieces: { a8: "♚", c6: "♔", b6: "♕" }, puzzleSolution: { from: "b6", to: "b7" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { h1: "♚", f3: "♔", g3: "♕" }, puzzleSolution: { from: "g3", to: "g2" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { a1: "♚", c3: "♔", b3: "♕" }, puzzleSolution: { from: "b3", to: "b2" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { h8: "♚", f7: "♔", g6: "♕" }, puzzleSolution: { from: "g6", to: "g7" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { a8: "♚", c7: "♔", b6: "♕" }, puzzleSolution: { from: "b6", to: "b7" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { h1: "♚", f2: "♔", g3: "♕" }, puzzleSolution: { from: "g3", to: "g2" } },
+    { prompt: "White to move: find checkmate in one.", pieces: { a1: "♚", c2: "♔", b3: "♕" }, puzzleSolution: { from: "b3", to: "b2" } }
   ];
+  if (CHESS_PUZZLES.length < 8) throw new Error("The waiting chess puzzle pool is incomplete.");
   let waitPuzzleTimerSequence = 0;
   let waitPuzzleStartedAt = 0;
   let waitPuzzleElapsedTimer = 0;
@@ -79,18 +85,23 @@
 
 
   async function retryTemporaryRequest(request) {
-    for (let attempt = 1; attempt <= MAX_AUTOMATIC_REQUEST_CYCLES; attempt += 1) {
+    let attempt = 0;
+    while (true) {
       try {
         return await request();
       } catch (error) {
+        attempt += 1;
         const message = String(error?.message || error);
-        const permanent = /quota.{0,30}(exhaust|exceed)|exceed.{0,30}quota|billing|invalid api key|credentials|HTTP 401|HTTP 403/i.test(message);
-        const temporary = [429, 502, 503, 504].includes(Number(error?.status)) && /rate.?limit|temporarily unavailable|HTTP 429/i.test(message)
-          || [502, 503, 504].includes(Number(error?.status))
+        const status = Number(error?.status);
+        const hardCredentialFailure = /invalid api key|credentials|HTTP 401|HTTP 403/i.test(message);
+        const temporary = ([429, 502, 503, 504].includes(status)
+            && (/rate.?limit|quota|temporarily unavailable|HTTP 429/i.test(message) || status >= 502))
+          || [502, 503, 504].includes(status)
           || /temporarily unavailable|HTTP 502|HTTP 503|HTTP 504|network|fetch failed|failed to fetch|networkerror|load failed|socket|timeout/i.test(message);
-        if (permanent || !temporary || attempt === MAX_AUTOMATIC_REQUEST_CYCLES) throw error;
+        if (hardCredentialFailure || !temporary) throw error;
         setStatus("AI provider is temporarily unavailable. Retrying automatically…", "warning");
-        await new Promise((resolve) => window.setTimeout(resolve, AUTOMATIC_RETRY_DELAYS_MS[attempt - 1] || 30000));
+        const delay = AUTOMATIC_RETRY_DELAYS_MS[Math.min(attempt - 1, AUTOMATIC_RETRY_DELAYS_MS.length - 1)];
+        await new Promise((resolve) => window.setTimeout(resolve, delay));
       }
     }
   }
@@ -161,7 +172,9 @@
         const light = (file + rank) % 2 === 0;
         const piece = currentPuzzlePieces[square] || "";
         const selected = selectedPuzzleSquare === square;
-        html += `<button type="button" class="sb-puzzle-square ${light ? "is-light" : "is-dark"}${selected ? " is-selected" : ""}" data-puzzle-square="${square}" aria-label="${square}${piece ? " " + piece : ""}" ${puzzleSolved ? "disabled" : ""}>${piece}</button>`;
+        const side = piece === "♚" ? "black" : piece ? "white" : "empty";
+        const coordinate = (file === 0 || rank === 1) ? square : "";
+        html += `<button type="button" class="sb-puzzle-square ${light ? "is-light" : "is-dark"}${selected ? " is-selected" : ""}" data-puzzle-square="${square}" data-side="${side}" aria-label="${square}${piece ? " " + piece : ""}" ${puzzleSolved ? "disabled" : ""}><span class="sb-puzzle-piece">${piece}</span>${coordinate ? `<span class="sb-puzzle-coordinate" data-puzzle-coordinate>${coordinate}</span>` : ""}</button>`;
       }
     }
     board.innerHTML = html;
