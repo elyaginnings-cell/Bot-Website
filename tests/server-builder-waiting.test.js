@@ -53,7 +53,7 @@ test("chess popup displays an elapsed timer while the request continues", () => 
   assert.match(styles, /\.sb-wait-elapsed/);
 });
 
-test("chess break contains at least eight coordinate-labelled puzzles on a correctly ordered 8x8 board", () => {
+test("chess break can load a large pool of advanced multi-move puzzles", () => {\n  assert.match(source, /chess-puzzle-api|chess\\.mauriulloa\\.com/);\n  assert.match(source, /ratingMin=1800&ratingMax=2600/);\n  assert.match(source, /function parsePuzzleFen\\(/);\n  assert.match(source, /puzzleSolutionMoves/);\n  assert.match(source, /function applyPuzzleMove\\(/);
   assert.match(source, /const CHESS_PUZZLES = \[([\s\S]*?)\];/);
   assert.match(source, /CHESS_PUZZLES\.length < 8/);
   assert.match(source, /data-puzzle-coordinate/);
