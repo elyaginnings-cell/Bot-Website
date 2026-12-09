@@ -45,6 +45,7 @@
     if (!response.ok && response.status !== 207) {
       const details = Array.isArray(data.details) ? data.details : Array.isArray(data.validationErrors) ? data.validationErrors : [];
       const error = new Error([data.error || "The Server Builder request failed.", ...details].join(" — "));
+      error.status = response.status;
       error.details = details;
       throw error;
     }
@@ -82,7 +83,9 @@
       } catch (error) {
         const message = String(error?.message || error);
         const permanent = /quota.{0,30}(exhaust|exceed)|exceed.{0,30}quota|billing|invalid api key|credentials|HTTP 401|HTTP 403/i.test(message);
-        const temporary = /temporarily unavailable|HTTP 502|HTTP 503|HTTP 504|network|fetch failed|socket|timeout/i.test(message);
+        const temporary = [429, 502, 503, 504].includes(Number(error?.status)) && /rate.?limit|temporarily unavailable|HTTP 429/i.test(message)
+          || [502, 503, 504].includes(Number(error?.status))
+          || /temporarily unavailable|HTTP 502|HTTP 503|HTTP 504|network|fetch failed|failed to fetch|networkerror|load failed|socket|timeout/i.test(message);
         if (permanent || !temporary || attempt === MAX_AUTOMATIC_REQUEST_CYCLES) throw error;
         setStatus("AI provider is temporarily unavailable. Retrying automatically…", "warning");
         await new Promise((resolve) => window.setTimeout(resolve, AUTOMATIC_RETRY_DELAY_MS));
