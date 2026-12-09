@@ -268,3 +268,21 @@
   #server-builder .sb-wait-card { padding: 14px; }
   #server-builder .sb-puzzle-footer { flex-direction: column; }
 }
+
+#server-builder .sb-wait-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+#server-builder .sb-wait-heading h3 { margin: 8px 0 4px; }
+#server-builder .sb-wait-elapsed {
+  flex: 0 0 auto;
+  color: #80664f;
+  font: 600 .78rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 9px;
+  border: 1px solid #ddcbb6;
+  border-radius: 999px;
+  background: rgba(255,255,255,.7);
+}
