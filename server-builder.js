@@ -10,6 +10,7 @@
   ];
   let waitPuzzleTimerSequence = 0;
   let waitPuzzleIndex = 0;
+  let waitPuzzleHasAppeared = false;
   let selectedPuzzleSquare = "";
   let currentPuzzlePieces = null;
   let puzzleSolved = false;
@@ -85,6 +86,8 @@
   function showWaitPuzzle() {
     const modal = document.getElementById("sb-wait-puzzle");
     if (!modal) return;
+    if (waitPuzzleHasAppeared) waitPuzzleIndex = (waitPuzzleIndex + 1) % CHESS_PUZZLES.length;
+    waitPuzzleHasAppeared = true;
     if (!currentPuzzlePieces) loadCurrentPuzzle();
     modal.hidden = false;
   }
@@ -186,11 +189,11 @@
         <section id="sb-report-panel" class="sb-panel" hidden></section>
         <section id="sb-wait-puzzle" class="sb-wait-puzzle" hidden role="dialog" aria-modal="true" aria-labelledby="sb-wait-title">
           <div class="sb-wait-card">
-            <div class="sb-wait-top"><span class="eyebrow">A LITTLE CHESS BREAK</span><button type="button" class="sb-wait-close" data-action="puzzle-close" aria-label="Hide chess puzzle">×</button></div>
+            <div class="sb-wait-top"><span class="eyebrow">A LITTLE CHESS BREAK</span><button type="button" class="sb-wait-close" data-keep-enabled data-action="puzzle-close" aria-label="Hide chess puzzle">×</button></div>
             <h3 id="sb-wait-title">Still thinking…</h3>
             <p id="sb-puzzle-prompt" class="sb-puzzle-prompt"></p>
             <div id="sb-puzzle-board" class="sb-puzzle-board" role="group" aria-label="Interactive chess puzzle board"></div>
-            <div class="sb-puzzle-footer"><span id="sb-puzzle-feedback" aria-live="polite">Select the white piece, then its destination.</span><button type="button" class="button secondary" data-action="puzzle-next">Next puzzle</button></div>
+            <div class="sb-puzzle-footer"><span id="sb-puzzle-feedback" aria-live="polite">Select the white piece, then its destination.</span><button type="button" class="button secondary" data-keep-enabled data-action="puzzle-next">Next puzzle</button></div>
             <p class="sb-wait-note">The server builder is still working in the background. This puzzle won't interrupt or restart it.</p>
           </div>
         </section>
