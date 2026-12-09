@@ -9,7 +9,7 @@ test("Server Builder exposes guided, template, and prompt-only build paths", () 
   assert.match(source, /value="templates"/);
   assert.match(source, /value="auto"/);
   assert.match(source, /async function startPlanning\([\s\S]*?builderPath === "guided"[\s\S]*?askNextQuestion\(\)/);
-  assert.match(source, /builderPath !== "guided"[\s\S]*?generatePlan\(\)/);
+  assert.match(source, /else await generatePlan\(\)/);
 });
 
 test("Server Builder templates cover six distinct community types", () => {
