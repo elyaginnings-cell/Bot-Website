@@ -226,14 +226,14 @@
   [0, 400, 1200, 3000, 7000].forEach(function (ms) { setTimeout(function () { boot(false); }, ms); });
 
   // Keep the ticket editor in sync with the actual server-data loading state.
-  document.addEventListener("dashboard:guild-loading", function () {
+  window.addEventListener("dashboard:guild-loading", function () {
     setStatus("Loading Discord channels, roles, and saved settings…");
   });
-  document.addEventListener("dashboard:guild-load-error", function (event) {
+  window.addEventListener("dashboard:guild-load-error", function (event) {
     var message = event && event.detail && event.detail.message;
     setStatus("❌ Server data did not finish loading: " + (message || "Unknown error") + " Use Retry server loading, then try again.", false);
   });
-  document.addEventListener("dashboard:guild-loaded", function () {
+  window.addEventListener("dashboard:guild-loaded", function () {
     // Partnership selects live inside category cards. Those cards can be
     // rendered before the async guild requests finish, so refresh them now.
     try {
