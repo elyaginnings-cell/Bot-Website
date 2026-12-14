@@ -581,6 +581,7 @@ async function loadGuildData() {
   channelsCache = [];
   rolesCache = [];
   currentConfig = {};
+  window.guildConfigLoadError = null;
   syncGlobals();
   resetGuildConfigForms();
   fillChannelSelects();
@@ -589,11 +590,21 @@ async function loadGuildData() {
   window.dispatchEvent(new CustomEvent("dashboard:guild-loading", { detail: { guildId } }));
 
   try {
-    const [channelsRes, rolesRes, configRes] = await Promise.all([
-      fetch(`/api/channels?guildId=${encodeURIComponent(guildId)}`, { credentials: "include", cache: "no-store" }),
-      fetch(`/api/roles?guildId=${encodeURIComponent(guildId)}`, { credentials: "include", cache: "no-store" }),
-      fetch(`/api/config?guildId=${encodeURIComponent(guildId)}`, { credentials: "include", cache: "no-store" }),
-    ]);
+    // A stalled API request must not leave the entire dashboard locked forever.
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 20000) : null;
+    const requestOptions = { credentials: "include", cache: "no-store" };
+    if (controller) requestOptions.signal = controller.signal;
+    let channelsRes, rolesRes, configRes;
+    try {
+      [channelsRes, rolesRes, configRes] = await Promise.all([
+        fetch(`/api/channels?guildId=${encodeURIComponent(guildId)}`, requestOptions),
+        fetch(`/api/roles?guildId=${encodeURIComponent(guildId)}`, requestOptions),
+        fetch(`/api/config?guildId=${encodeURIComponent(guildId)}`, requestOptions),
+      ]);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
 
     if (!channelsRes.ok || !rolesRes.ok) {
       const [channelError, roleError] = await Promise.all([
@@ -627,7 +638,11 @@ async function loadGuildData() {
       // Keep saves locked when config failed to load; otherwise an empty UI
       // could overwrite a server's existing configuration.
       window.guildConfigLoading = true;
-      window.dispatchEvent(new CustomEvent("dashboard:guild-load-error", { detail: { guildId, message: e.message } }));
+      const message = e && e.name === "AbortError"
+        ? "Discord server data took longer than 20 seconds to respond. Check the bot connection and try again."
+        : (e && e.message ? e.message : "Unknown server loading error.");
+      window.guildConfigLoadError = message;
+      window.dispatchEvent(new CustomEvent("dashboard:guild-load-error", { detail: { guildId, message } }));
     }
   }
 }
