@@ -234,6 +234,16 @@
     setStatus("❌ Server data did not finish loading: " + (message || "Unknown error") + " Use Retry server loading, then try again.", false);
   });
   document.addEventListener("dashboard:guild-loaded", function () {
+    // Partnership selects live inside category cards. Those cards can be
+    // rendered before the async guild requests finish, so refresh them now.
+    try {
+      fillGlobalSelects(((window.currentConfig || {}).tickets || {}));
+      renderCats();
+    } catch (error) {
+      console.error("[tickets] Could not refresh channel/role selectors:", error);
+      setStatus("Server data loaded, but ticket selectors could not refresh. Reopen the Tickets tab.", false);
+      return;
+    }
     setStatus("✅ Server data loaded. Channels and roles are ready.", true);
   });
   document.addEventListener("click", function (event) {
