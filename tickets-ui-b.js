@@ -19,7 +19,9 @@
       '<div class="input-group"><label>Name</label><input data-cat-label type="text" maxlength="80" value="' + esc(cat.label) + '"></div>' +
       '<div class="input-group"><label>ID (used in channel names as {category})</label><input data-cat-id type="text" maxlength="40" value="' + esc(cat.id) + '"></div>' +
       '<div class="input-group"><label>Short description</label><input data-cat-desc type="text" maxlength="100" value="' + esc(cat.description || "") + '"></div>' +
+      '<div class="input-group"><label>Ticket type</label><select data-cat-type><option value="support"' + (cat.type !== "partnership" ? " selected" : "") + '>Support ticket</option><option value="partnership"' + (cat.type === "partnership" ? " selected" : "") + '>Partnership application</option></select></div>' +
       '</div>' +
+      (cat.type === "partnership" ? (function () { var p = cat.partnership || {}; return '<div data-partnership-settings><strong>Partnership application settings</strong><label class="toggle"><input data-partner-enabled type="checkbox"' + (p.enabled === true ? " checked" : "") + '> <span>Accept applications</span></label><div class="config-grid"><div class="input-group"><label>Review channel</label><select data-partner-review>' + channelOptions(textChannels(), p.reviewChannelId, "Select review channel…") + '</select></div><div class="input-group"><label>Announcement channel</label><select data-partner-announcement>' + channelOptions(textChannels(), p.announcementChannelId, "Select announcement channel…") + '</select></div><div class="input-group"><label>Reviewer roles</label><select data-partner-roles multiple size="4">' + roles().map(function(r){return '<option value="' + esc(r.id) + '"' + ((p.reviewerRoleIds||[]).map(String).indexOf(String(r.id))>=0?" selected":"") + '>' + esc(r.name||r.id) + '</option>';}).join("") + '</select></div><div class="input-group"><label>Partner role color</label><input data-partner-color type="color" value="' + esc(p.roleColor || "#5865f2") + '"></div></div></div>'; })() : '') +
       '<label class="toggle"><input data-cat-ai type="checkbox"' + (cat.aiEnabled !== false ? " checked" : "") + '> <span>AI handles this type</span></label>' +
       '<div class="input-group"><label>AI notes for this type (optional)</label><textarea data-cat-ai-notes rows="2" maxlength="800">' + esc(cat.aiInstructions || "") + '</textarea></div>' +
       '<strong>Questions</strong><div data-q-wrap>' + renderQuestions(cat, idx) + '</div>' +
@@ -46,7 +48,13 @@
         if (!lab || !lab.value.trim()) return;
         qs.push(normalizeQuestion({ id: (prev.questions && prev.questions[qi] && prev.questions[qi].id) || "q" + qi, label: lab.value, placeholder: (row.querySelector("[data-q-ph]") || {}).value || "", required: !!(row.querySelector("[data-q-req]") && row.querySelector("[data-q-req]").checked), paragraph: !!(row.querySelector("[data-q-para]") && row.querySelector("[data-q-para]").checked) }, qi));
       });
-      next.push(normalizeCat({ id: (card.querySelector("[data-cat-id]") || {}).value || prev.id, label: (card.querySelector("[data-cat-label]") || {}).value || prev.label, emoji: (card.querySelector("[data-cat-emoji]") || {}).value || "🎫", description: (card.querySelector("[data-cat-desc]") || {}).value || "", aiEnabled: !!(card.querySelector("[data-cat-ai]") && card.querySelector("[data-cat-ai]").checked), aiInstructions: (card.querySelector("[data-cat-ai-notes]") || {}).value || "", questions: qs, staffRoleIds: prev.staffRoleIds || [], escalateRoleIds: (card.getAttribute("data-esc-roles") || "").split(",").filter(Boolean), escalateUserIds: (card.getAttribute("data-esc-users") || "").split(",").filter(Boolean) }, i));
+      var type = (card.querySelector("[data-cat-type]") || {}).value || prev.type || "support";
+      var p = prev.partnership || {};
+      if (type === "partnership") {
+        var selectedRoles = card.querySelector("[data-partner-roles]");
+        p = { enabled: !!(card.querySelector("[data-partner-enabled]") || {}).checked, reviewChannelId: (card.querySelector("[data-partner-review]") || {}).value || null, announcementChannelId: (card.querySelector("[data-partner-announcement]") || {}).value || null, reviewerRoleIds: selectedRoles ? Array.from(selectedRoles.selectedOptions).map(function(o){return String(o.value);}) : [], roleColor: (card.querySelector("[data-partner-color]") || {}).value || "#5865f2", customQuestions: p.customQuestions || [] };
+      }
+      next.push(normalizeCat({ id: (card.querySelector("[data-cat-id]") || {}).value || prev.id, type: type, partnership: p, label: (card.querySelector("[data-cat-label]") || {}).value || prev.label, emoji: (card.querySelector("[data-cat-emoji]") || {}).value || "🎫", description: (card.querySelector("[data-cat-desc]") || {}).value || "", aiEnabled: type === "partnership" ? false : !!(card.querySelector("[data-cat-ai]") && card.querySelector("[data-cat-ai]").checked), aiInstructions: (card.querySelector("[data-cat-ai-notes]") || {}).value || "", questions: qs, staffRoleIds: prev.staffRoleIds || [], escalateRoleIds: (card.getAttribute("data-esc-roles") || "").split(",").filter(Boolean), escalateUserIds: (card.getAttribute("data-esc-users") || "").split(",").filter(Boolean) }, i));
     });
     draftCats = next;
     return next;
@@ -126,6 +134,11 @@
           renderCats();
         });
       });
+      var typeSelect = card.querySelector("[data-cat-type]");
+      if (typeSelect && !typeSelect.__bound) {
+        typeSelect.__bound = true;
+        typeSelect.addEventListener("change", function () { harvestCatsFromDom(); if (draftCats[idx]) { draftCats[idx].type = typeSelect.value; if (typeSelect.value === "partnership") draftCats[idx].aiEnabled = false; } renderCats(); });
+      }
       var rm = card.querySelector("[data-rm-cat]");
       if (rm && !rm.__bound) {
         rm.__bound = true;
@@ -167,18 +180,6 @@
     var trans = $("ticket-transcript-channel");
     var panel = $("ticket-panel-channel");
     var staff = $("ticket-staff-role");
-    var partnershipCfg = cfg.partnership || {};
-    var partnerReview = $("partner-review-channel");
-    var partnerAnnouncement = $("partner-announcement-channel");
-    if (partnerReview) partnerReview.innerHTML = channelOptions(textChannels(), partnershipCfg.reviewChannelId, "Select review channel…");
-    if (partnerAnnouncement) partnerAnnouncement.innerHTML = channelOptions(textChannels(), partnershipCfg.announcementChannelId, "Select announcement channel…");
-    var partnerRoleSelect = $("partner-reviewer-roles");
-    if (partnerRoleSelect) {
-      var selectedPartnerRoles = (partnershipCfg.reviewerRoleIds || []).map(String);
-      partnerRoleSelect.innerHTML = roles().map(function (r) {
-        return '<option value="' + esc(r.id) + '"' + (selectedPartnerRoles.indexOf(String(r.id)) >= 0 ? " selected" : "") + '>' + esc(r.name || r.id) + '</option>';
-      }).join("");
-    }
     if (catSel) catSel.innerHTML = channelOptions(categoryChannels(), cfg.categoryId, "Select a category…");
     if (trans) trans.innerHTML = channelOptions(textChannels(), cfg.transcriptChannelId, "None");
     if (panel) panel.innerHTML = channelOptions(textChannels(), cfg.panelChannelId, "None");

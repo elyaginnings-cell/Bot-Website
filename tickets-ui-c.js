@@ -1,20 +1,6 @@
   function applyFromConfig() {
     var T = ((window.currentConfig || {}).tickets || {});
     var ai = T.ai && typeof T.ai === "object" ? T.ai : {};
-    var partnershipCfg = T.partnership && typeof T.partnership === "object" ? T.partnership : {};
-    var partnerEnabled = $("partner-enabled");
-    if (partnerEnabled) partnerEnabled.checked = partnershipCfg.enabled === true;
-    var partnerColor = $("partner-role-color");
-    if (partnerColor) partnerColor.value = /^#[0-9a-fA-F]{6}$/.test(partnershipCfg.roleColor || "") ? partnershipCfg.roleColor : "#5865f2";
-    var partnerRoles = $("partner-reviewer-roles");
-    if (partnerRoles) Array.from(partnerRoles.options).forEach(function (o) { o.selected = (partnershipCfg.reviewerRoleIds || []).map(String).indexOf(String(o.value)) >= 0; });
-    [1, 2, 3].forEach(function (n) {
-      var q = (partnershipCfg.customQuestions || [])[n - 1] || {};
-      if ($("partner-q" + n + "-label")) $("partner-q" + n + "-label").value = q.label || "";
-      if ($("partner-q" + n + "-placeholder")) $("partner-q" + n + "-placeholder").value = q.placeholder || "";
-      if ($("partner-q" + n + "-required")) $("partner-q" + n + "-required").checked = q.required !== false;
-      if ($("partner-q" + n + "-paragraph")) $("partner-q" + n + "-paragraph").checked = !!q.paragraph;
-    });
     var en = $("ticket-enabled");
     if (en) en.checked = T.enabled !== false;
     var max = $("ticket-max-open");
@@ -52,6 +38,11 @@
     renderStaff(T.staffRoleIds || []);
     if (!draftCats || !(T.categories && T.categories.length && window.__ticketsKeepDraft)) {
       draftCats = cloneCats(T.categories && T.categories.length ? T.categories.map(normalizeCat) : DEFAULT_CATS);
+      var legacyPartnership = T.partnership && typeof T.partnership === "object" ? T.partnership : null;
+      if (legacyPartnership && !draftCats.some(function(cat){return cat.type === "partnership" && cat.partnership && (cat.partnership.enabled || cat.partnership.reviewChannelId || cat.partnership.announcementChannelId || (cat.partnership.reviewerRoleIds||[]).length);})) {
+        var legacyTarget = draftCats.find(function(cat){return cat.id === "partner" || cat.type === "partnership";});
+        if (legacyTarget) { legacyTarget.type = "partnership"; legacyTarget.aiEnabled = false; legacyTarget.partnership = JSON.parse(JSON.stringify(legacyPartnership)); }
+      }
     }
     renderCats();
   }
@@ -65,22 +56,7 @@
       catId = $("ticket-category-manual").value.trim() || catId;
     }
     var kws = ($("ticket-ai-keywords") && $("ticket-ai-keywords").value) || "";
-    var customPartnershipQuestions = [1, 2, 3].map(function (n, i) {
-      var label = $("partner-q" + n + "-label");
-      if (!label || !label.value.trim()) return null;
-      return { id: "custom_" + (i + 1), label: label.value.trim(), placeholder: ($("partner-q" + n + "-placeholder") || {}).value || "", required: $("partner-q" + n + "-required") ? $("partner-q" + n + "-required").checked : true, paragraph: $("partner-q" + n + "-paragraph") ? $("partner-q" + n + "-paragraph").checked : false };
-    }).filter(Boolean);
-    var partnerRoleSelect = $("partner-reviewer-roles");
-    var partnerReviewerRoleIds = partnerRoleSelect ? Array.from(partnerRoleSelect.selectedOptions).map(function (o) { return String(o.value); }) : [];
     return {
-      partnership: {
-        enabled: $("partner-enabled") ? $("partner-enabled").checked : false,
-        reviewChannelId: $("partner-review-channel") ? $("partner-review-channel").value || null : null,
-        announcementChannelId: $("partner-announcement-channel") ? $("partner-announcement-channel").value || null : null,
-        reviewerRoleIds: partnerReviewerRoleIds,
-        roleColor: $("partner-role-color") ? $("partner-role-color").value || "#5865f2" : "#5865f2",
-        customQuestions: customPartnershipQuestions
-      },
       enabled: $("ticket-enabled") ? $("ticket-enabled").checked : true,
       categoryId: catId || null,
       transcriptChannelId: $("ticket-transcript-channel") ? $("ticket-transcript-channel").value || null : null,

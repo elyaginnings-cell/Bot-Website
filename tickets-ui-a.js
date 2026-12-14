@@ -12,7 +12,7 @@
   var DEFAULT_CATS = [
     { id: "general", label: "General Support", emoji: "🛠️", description: "Questions and help", aiEnabled: true, aiInstructions: "", questions: [], staffRoleIds: [], escalateRoleIds: [], escalateUserIds: [] },
     { id: "report", label: "Report a User", emoji: "🚨", description: "Report rule-breaking", aiEnabled: true, aiInstructions: "", questions: [{ id: "who", label: "Who are you reporting?", placeholder: "Username or ID", required: true, paragraph: false }, { id: "what", label: "What happened?", placeholder: "Describe what happened", required: true, paragraph: true }], staffRoleIds: [], escalateRoleIds: [], escalateUserIds: [] },
-    { id: "partner", label: "Partnership", emoji: "🤝", description: "Partnership requests", aiEnabled: false, aiInstructions: "", questions: [], staffRoleIds: [], escalateRoleIds: [], escalateUserIds: [] }
+    { id: "partner", type: "partnership", label: "Partnership", emoji: "🤝", description: "Partnership requests", aiEnabled: false, aiInstructions: "", questions: [], staffRoleIds: [], escalateRoleIds: [], escalateUserIds: [], partnership: {} }
   ];
 
   var draftCats = null;
@@ -42,7 +42,7 @@
   }
   function normalizeCat(c, i) {
     c = c && typeof c === "object" ? c : {};
-    return { id: String(c.id || slugId(c.label, "cat" + i)).slice(0, 40), label: String(c.label || c.id || "Category").slice(0, 80), emoji: String(c.emoji || "🎫").slice(0, 16), description: c.description ? String(c.description).slice(0, 100) : "", aiEnabled: c.aiEnabled !== false, aiInstructions: c.aiInstructions ? String(c.aiInstructions).slice(0, 800) : "", questions: (Array.isArray(c.questions) ? c.questions : []).slice(0, 5).map(normalizeQuestion), staffRoleIds: Array.isArray(c.staffRoleIds) ? c.staffRoleIds.map(String).slice(0, 15) : [], escalateRoleIds: Array.isArray(c.escalateRoleIds) ? c.escalateRoleIds.map(String).slice(0, 15) : [], escalateUserIds: Array.isArray(c.escalateUserIds) ? c.escalateUserIds.map(String).slice(0, 15) : [] };
+    return { id: String(c.id || slugId(c.label, "cat" + i)).slice(0, 40), type: c.type === "partnership" || (!c.type && c.id === "partner") ? "partnership" : "support", label: String(c.label || c.id || "Category").slice(0, 80), emoji: String(c.emoji || "🎫").slice(0, 16), description: c.description ? String(c.description).slice(0, 100) : "", aiEnabled: c.type === "partnership" || (!c.type && c.id === "partner") ? false : c.aiEnabled !== false, aiInstructions: c.aiInstructions ? String(c.aiInstructions).slice(0, 800) : "", questions: (Array.isArray(c.questions) ? c.questions : []).slice(0, 5).map(normalizeQuestion), staffRoleIds: Array.isArray(c.staffRoleIds) ? c.staffRoleIds.map(String).slice(0, 15) : [], escalateRoleIds: Array.isArray(c.escalateRoleIds) ? c.escalateRoleIds.map(String).slice(0, 15) : [], escalateUserIds: Array.isArray(c.escalateUserIds) ? c.escalateUserIds.map(String).slice(0, 15) : [], partnership: c.partnership && typeof c.partnership === "object" ? JSON.parse(JSON.stringify(c.partnership)) : {} };
   }
   function roleOptions(selected) {
     var html = '<option value="">Select role…</option>';
@@ -105,29 +105,7 @@
       '<div class="input-group"><label>Handoff message (when a human is requested)</label><textarea id="ticket-ai-escalate-msg" rows="2" maxlength="500"></textarea></div>' +
       '<div class="input-group"><label>Words that request a human (comma-separated)</label><input id="ticket-ai-keywords" type="text" placeholder="human, representative, staff please"></div>' +
       '<p class="form-hint">After handoff the AI stays quiet unless someone pings the bot. Categories with AI off ping their escalate role as soon as the ticket opens.</p>' +
-      '<section class="card" style="margin:1rem 0;padding:1rem;border:1px solid rgba(128,128,128,.25);border-radius:12px">' +
-      '<h3 class="subhead">🤝 Partnership applications</h3>' +
-      '<p class="form-hint">Partnership applications use the existing ticket panel and are reviewed by the roles selected below.</p>' +
-      '<label class="toggle"><input type="checkbox" id="partner-enabled"> <span>Accept partnership applications</span></label>' +
-      '<div class="config-grid">' +
-      '<div class="input-group"><label>Application review channel</label><select id="partner-review-channel"></select></div>' +
-      '<div class="input-group"><label>Accepted partnership announcement channel</label><select id="partner-announcement-channel"></select></div>' +
-      '<div class="input-group" style="grid-column:1/-1"><label>Reviewer roles (hold Ctrl / ⌘ to select multiple)</label><select id="partner-reviewer-roles" multiple size="4" style="min-height:100px">' +
-      roles().map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name || r.id) + '</option>'; }).join("") +
-      '</select><p class="form-hint">Only members with one of these roles can accept or deny applications.</p></div>' +
-      '<div class="input-group"><label>Partner role color</label><input type="color" id="partner-role-color" value="#5865f2"></div>' +
-      '</div>' +
-      '<h4 class="subhead">Extra application questions (up to 3)</h4>' +
-      '<p class="form-hint">Server Name and Server Invite Link are permanent required fields. These are additional questions.</p>' +
-      [1, 2, 3].map(function (n) {
-        return '<div class="config-grid" style="margin:8px 0;padding:10px;border:1px solid rgba(128,128,128,.2);border-radius:10px">' +
-          '<div class="input-group"><label>Question ' + n + ' label</label><input id="partner-q' + n + '-label" maxlength="45" placeholder="Optional question"></div>' +
-          '<div class="input-group"><label>Placeholder</label><input id="partner-q' + n + '-placeholder" maxlength="100" placeholder="What applicants will see"></div>' +
-          '<label class="toggle"><input type="checkbox" id="partner-q' + n + '-required" checked> <span>Required</span></label>' +
-          '<label class="toggle"><input type="checkbox" id="partner-q' + n + '-paragraph"> <span>Long answer</span></label>' +
-          '</div>';
-      }).join("") +
-      '</section>' +
+
       '<h3 class="subhead">Ticket types</h3>' +
       '<p class="form-hint">Add your own categories, optional questions (max 5), and who gets pinged for that type.</p>' +
       '<div id="ticket-cats-list"></div>' +
