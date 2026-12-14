@@ -85,6 +85,15 @@
         if (ul) ul.innerHTML = chipList(cat.escalateUserIds, "user");
         bindChipRemoves(card, idx);
       }
+      var partnerRolePicker = card.querySelector("[data-partner-role-picker]");
+      if (partnerRolePicker && !partnerRolePicker.__bound) {
+        partnerRolePicker.__bound = true;
+        partnerRolePicker.addEventListener("change", function () {
+          var count = partnerRolePicker.querySelectorAll("[data-partner-role]:checked").length;
+          var summary = partnerRolePicker.querySelector("[data-partner-role-summary]");
+          if (summary) summary.textContent = "Choose reviewer roles (" + count + " selected)";
+        });
+      }
       var addRole = card.querySelector("[data-add-esc-role]");
       if (addRole && !addRole.__bound) {
         addRole.__bound = true;
