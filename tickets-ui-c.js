@@ -224,5 +224,36 @@
   }, true);
   document.addEventListener("tickets:upgrade", function () { setTimeout(function () { boot(true); }, 40); });
   [0, 400, 1200, 3000, 7000].forEach(function (ms) { setTimeout(function () { boot(false); }, ms); });
+
+  // Keep the ticket editor in sync with the actual server-data loading state.
+  document.addEventListener("dashboard:guild-loading", function () {
+    setStatus("Loading Discord channels, roles, and saved settings…");
+  });
+  document.addEventListener("dashboard:guild-load-error", function (event) {
+    var message = event && event.detail && event.detail.message;
+    setStatus("❌ Server data did not finish loading: " + (message || "Unknown error") + " Use Retry server loading, then try again.", false);
+  });
+  document.addEventListener("dashboard:guild-loaded", function () {
+    setStatus("✅ Server data loaded. Channels and roles are ready.", true);
+  });
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest && event.target.closest("#ticket-retry-load");
+    if (!button) return;
+    event.preventDefault();
+    if (window.guildConfigLoading === false) {
+      setStatus("Server data is already loaded.", true);
+      return;
+    }
+    if (typeof window.loadGuildData !== "function") {
+      setStatus("The dashboard loader is not available yet. Refresh the page and retry.", false);
+      return;
+    }
+    button.disabled = true;
+    setStatus("Retrying Discord server data…");
+    Promise.resolve(window.loadGuildData()).finally(function () {
+      button.disabled = false;
+    });
+  }, true);
+
   console.log("[features-tickets] v6 panel ready");
 })();

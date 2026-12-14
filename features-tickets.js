@@ -110,7 +110,7 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  var urls = ["/tickets-ui-a.js?v=13", "/tickets-ui-b.js?v=13", "/tickets-ui-c.js?v=13"];
+  var urls = ["/tickets-ui-a.js?v=14", "/tickets-ui-b.js?v=13", "/tickets-ui-c.js?v=14"];
 
   Promise.all(
     urls.map(function (u) {
