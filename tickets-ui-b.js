@@ -172,6 +172,13 @@
     var partnerAnnouncement = $("partner-announcement-channel");
     if (partnerReview) partnerReview.innerHTML = channelOptions(textChannels(), partnershipCfg.reviewChannelId, "Select review channel…");
     if (partnerAnnouncement) partnerAnnouncement.innerHTML = channelOptions(textChannels(), partnershipCfg.announcementChannelId, "Select announcement channel…");
+    var partnerRoleSelect = $("partner-reviewer-roles");
+    if (partnerRoleSelect) {
+      var selectedPartnerRoles = (partnershipCfg.reviewerRoleIds || []).map(String);
+      partnerRoleSelect.innerHTML = roles().map(function (r) {
+        return '<option value="' + esc(r.id) + '"' + (selectedPartnerRoles.indexOf(String(r.id)) >= 0 ? " selected" : "") + '>' + esc(r.name || r.id) + '</option>';
+      }).join("");
+    }
     if (catSel) catSel.innerHTML = channelOptions(categoryChannels(), cfg.categoryId, "Select a category…");
     if (trans) trans.innerHTML = channelOptions(textChannels(), cfg.transcriptChannelId, "None");
     if (panel) panel.innerHTML = channelOptions(textChannels(), cfg.panelChannelId, "None");
