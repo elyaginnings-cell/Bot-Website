@@ -49,6 +49,12 @@
 
   function collectPayload() {
     var cats = harvestCatsFromDom();
+    cats.forEach(function (cat) {
+      if (cat.type !== "partnership" || !cat.partnership || cat.partnership.enabled !== true) return;
+      if (!cat.partnership.reviewChannelId) throw new Error('Partnership type "' + cat.label + '" needs a review channel.');
+      if (!cat.partnership.announcementChannelId) throw new Error('Partnership type "' + cat.label + '" needs an announcement channel.');
+      if (!Array.isArray(cat.partnership.reviewerRoleIds) || !cat.partnership.reviewerRoleIds.length) throw new Error('Partnership type "' + cat.label + '" needs at least one reviewer role. Select roles from the reviewer-role dropdown.');
+    });
     var staff = ((window.currentConfig || {}).tickets || {}).staffRoleIds || [];
     var catId = "";
     if ($("ticket-category-id") && $("ticket-category-id").value) catId = $("ticket-category-id").value;
@@ -90,8 +96,15 @@
       window.__ticketsKeepDraft = true;
       var payload = collectPayload();
       var d = await window.saveConfig({ tickets: payload });
-      var msg = d && d.savedToBot === false ? "Saved on website. Bot offline — redeploy Railway, then /ticket-panel." : "✅ Tickets saved. Run /ticket-panel in Discord to refresh the menu.";
-      setStatus(msg, true);
+      var msg;
+      if (d && d.savedToBot === false) {
+        msg = "⚠️ Saved to website only — the bot did NOT receive these settings. " + (d.warning || "Check the Railway bot connection.");
+        setStatus(msg, false);
+      } else {
+        msg = "✅ Saved to website and live bot. Run /ticket-panel in Discord to refresh the menu.";
+        if (d && d.warning) msg += " " + d.warning;
+        setStatus(msg, !d || !d.warning);
+      }
       if (window.currentConfig) window.currentConfig.tickets = Object.assign({}, window.currentConfig.tickets || {}, payload);
       if (window.loadGuildData) await window.loadGuildData();
       applyFromConfig();
