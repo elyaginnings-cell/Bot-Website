@@ -110,7 +110,7 @@
       '<p class="form-hint">Add your own categories, optional questions (max 5), and who gets pinged for that type.</p>' +
       '<div id="ticket-cats-list"></div>' +
       '<button class="button" id="ticket-add-cat" type="button">Add ticket type</button>' +
-      '<div style="margin-top:1.25rem"><button class="button" id="save-tickets" type="button">Save Ticket Settings</button></div>' +
-      '<p class="form-hint" id="ticket-status"></p></div>'
+      '<div style="margin-top:1.25rem;display:flex;gap:8px;flex-wrap:wrap"><button class="button" id="save-tickets" type="button">Save Ticket Settings</button><button class="button secondary" id="ticket-retry-load" type="button">Retry server loading</button></div>' +
+      '<p class="form-hint" id="ticket-status" role="status" aria-live="polite"></p></div>'
     );
   }
