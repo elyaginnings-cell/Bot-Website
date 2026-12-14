@@ -8,7 +8,7 @@
       document.head.appendChild(s);
     });
   }
-  load("script-part1.js?v=fix16")
+  load("script-part1.js?v=fix17")
     .then(function(){ return load("script-part2.js?v=fix9"); })
     .then(function(){
       if (typeof bootDashboard === "function") bootDashboard();
