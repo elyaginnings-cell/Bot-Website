@@ -167,6 +167,11 @@
     var trans = $("ticket-transcript-channel");
     var panel = $("ticket-panel-channel");
     var staff = $("ticket-staff-role");
+    var partnershipCfg = cfg.partnership || {};
+    var partnerReview = $("partner-review-channel");
+    var partnerAnnouncement = $("partner-announcement-channel");
+    if (partnerReview) partnerReview.innerHTML = channelOptions(textChannels(), partnershipCfg.reviewChannelId, "Select review channel…");
+    if (partnerAnnouncement) partnerAnnouncement.innerHTML = channelOptions(textChannels(), partnershipCfg.announcementChannelId, "Select announcement channel…");
     if (catSel) catSel.innerHTML = channelOptions(categoryChannels(), cfg.categoryId, "Select a category…");
     if (trans) trans.innerHTML = channelOptions(textChannels(), cfg.transcriptChannelId, "None");
     if (panel) panel.innerHTML = channelOptions(textChannels(), cfg.panelChannelId, "None");
