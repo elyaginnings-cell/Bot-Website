@@ -595,14 +595,15 @@ async function loadGuildData() {
       fetch(`/api/config?guildId=${encodeURIComponent(guildId)}`, { credentials: "include", cache: "no-store" }),
     ]);
 
-    if (!configRes.ok) {
-      throw new Error("Could not load this server's saved configuration. Saving is paused to protect its existing settings.");
+    if (!channelsRes.ok || !rolesRes.ok) {
+      const [channelError, roleError] = await Promise.all([
+        channelsRes.ok ? Promise.resolve("") : channelsRes.json().then((d) => d.error || "Channels unavailable").catch(() => "Channels unavailable"),
+        rolesRes.ok ? Promise.resolve("") : rolesRes.json().then((d) => d.error || "Roles unavailable").catch(() => "Roles unavailable"),
+      ]);
+      throw new Error([channelError, roleError].filter(Boolean).join("; ") + ". Check the bot's Discord connection and permissions. Saving is paused to protect existing settings.");
     }
-    const [channelsData, rolesData, configData] = await Promise.all([
-      channelsRes.ok ? channelsRes.json() : Promise.resolve({ channels: [] }),
-      rolesRes.ok ? rolesRes.json() : Promise.resolve({ roles: [] }),
-      configRes.json(),
-    ]);
+    if (!configRes.ok) throw new Error("Could not load this server's saved configuration. Saving is paused to protect its existing settings.");
+    const [channelsData, rolesData, configData] = await Promise.all([channelsRes.json(), rolesRes.json(), configRes.json()]);
 
     // A fast server switch can finish requests out of order. Only the latest
     // selected guild is allowed to update shared dashboard state.
