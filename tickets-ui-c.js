@@ -117,6 +117,13 @@
         msg = "✅ Ticket settings saved and verified on the website and live bot. Run /ticket-panel in Discord to refresh the menu.";
         if (d.warning) msg += " " + d.warning;
         setStatus(msg, !d.warning);
+        // A fully successful save closes the Tickets workspace and restores
+        // the dashboard section the user came from. Keep the editor open when
+        // bot sync reports a warning so the warning remains visible.
+        var returnSection = previousSectionBeforeTickets && previousSectionBeforeTickets !== "tickets"
+          ? previousSectionBeforeTickets
+          : "overview";
+        if (typeof window.showSection === "function") window.showSection(returnSection, true);
       }
     } catch (err) {
       setStatus("❌ " + (err && err.message ? err.message : "Save failed"), false);
@@ -218,10 +225,16 @@
     }, 50);
   }
 
+  var previousSectionBeforeTickets = "overview";
+
   function wrapShowSection() {
     if (typeof window.showSection !== "function" || window.showSection.__tv6) return;
     var orig = window.showSection;
     window.showSection = function (tab) {
+      var currentSection = document.querySelector(".page-section.active")?.id || "overview";
+      if (String(tab) === "tickets" && currentSection !== "tickets") {
+        previousSectionBeforeTickets = currentSection;
+      }
       var r = orig.apply(this, arguments);
       if (String(tab) === "tickets") onTicketsTab();
       return r;
