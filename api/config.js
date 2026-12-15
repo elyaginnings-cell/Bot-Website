@@ -52,6 +52,14 @@ async function pushBotConfig(guildId, dashboardSecret, body) {
   };
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
 function buildFullPushBody(mirrored) {
   if (!mirrored || typeof mirrored !== "object") return {};
   const keys = [
@@ -324,6 +332,16 @@ export default async function handler(req, res) {
         }
         if (needsResave) {
           await saveGuildConfig(guildId, mirrored);
+        }
+
+        // Verify the exact ticket payload survived the Postgres JSONB write.
+        // Do not return a successful save response if the stored ticket config
+        // differs from what the dashboard submitted.
+        if (body.tickets && typeof body.tickets === "object") {
+          const persisted = await loadGuildConfig(guildId);
+          if (!persisted || stableJson(persisted.tickets || {}) !== stableJson(mirrored.tickets || {})) {
+            throw new Error("Ticket settings did not match the saved Postgres record. The dashboard has not confirmed this save.");
+          }
         }
       } catch (pgErr) {
         console.error("Website Postgres config save failed:", pgErr.message);
