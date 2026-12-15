@@ -103,7 +103,7 @@
       var bannerValue = card.querySelector("[data-partner-image]");
       function choosePartnerBanner(file) {
         if (!file) return;
-        if (!/^image\\/(png|jpeg|gif|webp)$/i.test(file.type)) {
+        if (!/^image\/(png|jpeg|gif|webp)$/i.test(file.type)) {
           if (bannerStatus) bannerStatus.textContent = "Choose a PNG, JPG, GIF, or WebP image.";
           if (bannerFile) bannerFile.value = "";
           card.__partnerBannerFile = null;
