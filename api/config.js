@@ -107,6 +107,30 @@ export default async function handler(req, res) {
       });
     }
 
+    if (String(req.query?.resource || "") === "partnership-banner") {
+      requireAnySession(req);
+      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+      const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+      const response = await fetch(`${RAILWAY_API}/api/partnership-banners`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${dashboardSecret}`,
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store"
+        },
+        body: JSON.stringify(body),
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return res.status(response.status).json(data);
+      const id = String(data.id || "").trim();
+      if (!id) return res.status(502).json({ error: "The bot saved the upload but did not return an image ID." });
+      return res.status(200).json({
+        ...data,
+        imageUrl: `${RAILWAY_API}/api/partnership-banners/${encodeURIComponent(id)}/image`
+      });
+    }
+
     if (String(req.query?.resource || "") === "custom-emojis") {
       requireAnySession(req);
       const imageId = String(req.query?.imageId || "").trim();
