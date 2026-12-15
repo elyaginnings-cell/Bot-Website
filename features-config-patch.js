@@ -411,7 +411,13 @@
   window.saveAnalyticsDraft = saveA;
   window.saveSuggestionsDraft = saveS;
   window.saveQotdDraft = saveQ;
-  window.saveTicketsDraft = saveT;
+  // Ticket configuration is owned exclusively by tickets-ui-c.js (v6).
+  // Keep the legacy public hook as a safe forwarder for older callers, but
+  // never persist the legacy partial ticket payload from this module.
+  window.saveTicketsDraft = function () {
+    if (typeof window.__ticketSaveNow === "function") return window.__ticketSaveNow();
+    throw new Error("The full ticket editor save handler is not ready yet.");
+  };
 
   function wire() {
     function bind(id, fn) {
@@ -430,7 +436,7 @@
     bind("save-analytics", saveA);
     bind("save-suggestions", saveS);
     bind("save-qotd", saveQ);
-    bind("save-tickets", saveT);
+    // Intentionally do not bind #save-tickets here. The legacy saveT() only\n    // writes global ticket fields and omits categories[].partnership.\n    // tickets-ui-c.js is the sole owner of this button.
     bind("add-ticket-staff", addStaff);
     bind("refresh-analytics", apply);
   }
@@ -472,5 +478,5 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-  console.log("[features-config-patch] v26 — AI/automod/staff removed");
+  console.log("[features-config-patch] v27 — ticket save delegated to full editor");
 })();
