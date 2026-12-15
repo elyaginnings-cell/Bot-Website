@@ -21,7 +21,7 @@
       '<div class="input-group"><label>Short description</label><input data-cat-desc type="text" maxlength="100" value="' + esc(cat.description || "") + '"></div>' +
       '<div class="input-group"><label>Ticket type</label><select data-cat-type><option value="support"' + (cat.type !== "partnership" ? " selected" : "") + '>Support ticket</option><option value="partnership"' + (cat.type === "partnership" ? " selected" : "") + '>Partnership application</option></select></div>' +
       '</div>' +
-      (cat.type === "partnership" ? (function () { var p = cat.partnership || {}; return '<div data-partnership-settings><strong>Partnership application settings</strong><label class="toggle"><input data-partner-enabled type="checkbox"' + (p.enabled === true ? " checked" : "") + '> <span>Accept applications</span></label><div class="config-grid"><div class="input-group"><label>Review channel</label><select data-partner-review>' + channelOptions(textChannels(), p.reviewChannelId, "Select review channel…") + '</select></div><div class="input-group"><label>Announcement channel</label><select data-partner-announcement>' + channelOptions(textChannels(), p.announcementChannelId, "Select announcement channel…") + '</select></div><div class="input-group"><label>Reviewer roles</label><details data-partner-role-picker style="border:1px solid rgba(128,128,128,.45);border-radius:8px;padding:8px"><summary data-partner-role-summary style="cursor:pointer;user-select:none">Choose reviewer roles (' + (p.reviewerRoleIds||[]).length + ' selected)</summary><div data-partner-role-options style="max-height:190px;overflow:auto;margin-top:8px;display:grid;gap:6px">' + roles().map(function(r){return '<label style="display:flex;align-items:center;gap:8px"><input data-partner-role type="checkbox" value="' + esc(r.id) + '"' + ((p.reviewerRoleIds||[]).map(String).indexOf(String(r.id))>=0?" checked":"") + '> ' + esc(r.name||r.id) + '</label>';}).join("") + '</div></details></div><div class="input-group"><label>Partner role color</label><input data-partner-color type="color" value="' + esc(p.roleColor || "#5865f2") + '"></div></div><div class="input-group"><label>Announcement image URL (optional)</label><input data-partner-image type="url" maxlength="500" value="' + esc(p.announcementImageUrl || "") + '" placeholder="https://example.com/partnership-banner.png"><p class="form-hint">Paste a direct HTTPS link to an image. Leave blank for no image.</p></div><div class="input-group"><label>Partnership ping role (optional)</label><select data-partner-ping-role><option value="">No ping role</option>' + roles().map(function(r){return '<option value="' + esc(r.id) + '"' + (String(p.partnershipPingRoleId || "") === String(r.id) ? " selected" : "") + '>' + esc(r.name || r.id) + '</option>';}).join("") + '</select><p class="form-hint">Members with this role will be pinged when a partnership is accepted.</p></div><h4 class="subhead">Extra application questions (up to 3)</h4><p class="form-hint">Server Name and Server Invite Link are always required.</p>' + [1,2,3].map(function(n){var q=(p.customQuestions||[])[n-1]||{};return '<div class="config-grid" style="margin:8px 0"><div class="input-group"><label>Question ' + n + '</label><input data-partner-q-label="' + n + '" maxlength="45" value="' + esc(q.label||"") + '" placeholder="Optional question"></div><div class="input-group"><label>Placeholder</label><input data-partner-q-placeholder="' + n + '" maxlength="100" value="' + esc(q.placeholder||"") + '"></div><label class="toggle"><input data-partner-q-required="' + n + '" type="checkbox"' + (q.required !== false ? " checked" : "") + '> Required</label><label class="toggle"><input data-partner-q-paragraph="' + n + '" type="checkbox"' + (q.paragraph ? " checked" : "") + '> Long answer</label></div>';}).join("") + '</div></div>'; })() : '') +
+      (cat.type === "partnership" ? (function () { var p = cat.partnership || {}; return '<div data-partnership-settings><strong>Partnership application settings</strong><label class="toggle"><input data-partner-enabled type="checkbox"' + (p.enabled === true ? " checked" : "") + '> <span>Accept applications</span></label><div class="config-grid"><div class="input-group"><label>Review channel</label><select data-partner-review>' + channelOptions(textChannels(), p.reviewChannelId, "Select review channel…") + '</select></div><div class="input-group"><label>Announcement channel</label><select data-partner-announcement>' + channelOptions(textChannels(), p.announcementChannelId, "Select announcement channel…") + '</select></div><div class="input-group"><label>Reviewer roles</label><details data-partner-role-picker style="border:1px solid rgba(128,128,128,.45);border-radius:8px;padding:8px"><summary data-partner-role-summary style="cursor:pointer;user-select:none">Choose reviewer roles (' + (p.reviewerRoleIds||[]).length + ' selected)</summary><div data-partner-role-options style="max-height:190px;overflow:auto;margin-top:8px;display:grid;gap:6px">' + roles().map(function(r){return '<label style="display:flex;align-items:center;gap:8px"><input data-partner-role type="checkbox" value="' + esc(r.id) + '"' + ((p.reviewerRoleIds||[]).map(String).indexOf(String(r.id))>=0?" checked":"") + '> ' + esc(r.name||r.id) + '</label>';}).join("") + '</div></details></div><div class="input-group"><label>Partner role color</label><input data-partner-color type="color" value="' + esc(p.roleColor || "#5865f2") + '"></div></div><div class="input-group full"><label>Announcement banner (optional)</label><div data-partner-banner-drop style="border:1px dashed rgba(128,128,128,.5);border-radius:12px;padding:14px;text-align:center;background:rgba(128,128,128,.05)"><strong>Drop an image here</strong><p class="form-hint">PNG, JPG, GIF, or WebP · up to 3 MB</p><input data-partner-banner-file type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="max-width:100%"><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="button" data-partner-banner-upload>Save banner image</button><button type="button" class="button secondary" data-partner-banner-clear>Remove banner</button></div><p class="form-hint" data-partner-banner-status role="status">Drop or choose an image, then save it here. It will be hosted by your bot.</p><img data-partner-banner-preview src="' + esc(p.announcementImageUrl || "") + '" alt="Partnership banner preview" style="max-width:100%;max-height:150px;object-fit:contain;border-radius:8px;margin:8px auto;' + (p.announcementImageUrl ? "display:block" : "display:none") + '"></div><input data-partner-image type="hidden" value="' + esc(p.announcementImageUrl || "") + '"></div><div class="input-group"><label>Partnership ping role (optional)</label><select data-partner-ping-role><option value="">No ping role</option>' + roles().map(function(r){return '<option value="' + esc(r.id) + '"' + (String(p.partnershipPingRoleId || "") === String(r.id) ? " selected" : "") + '>' + esc(r.name || r.id) + '</option>';}).join("") + '</select><p class="form-hint">Members with this role will be pinged when a partnership is accepted.</p></div><h4 class="subhead">Extra application questions (up to 3)</h4><p class="form-hint">Server Name and Server Invite Link are always required.</p>' + [1,2,3].map(function(n){var q=(p.customQuestions||[])[n-1]||{};return '<div class="config-grid" style="margin:8px 0"><div class="input-group"><label>Question ' + n + '</label><input data-partner-q-label="' + n + '" maxlength="45" value="' + esc(q.label||"") + '" placeholder="Optional question"></div><div class="input-group"><label>Placeholder</label><input data-partner-q-placeholder="' + n + '" maxlength="100" value="' + esc(q.placeholder||"") + '"></div><label class="toggle"><input data-partner-q-required="' + n + '" type="checkbox"' + (q.required !== false ? " checked" : "") + '> Required</label><label class="toggle"><input data-partner-q-paragraph="' + n + '" type="checkbox"' + (q.paragraph ? " checked" : "") + '> Long answer</label></div>';}).join("") + '</div></div>'; })() : '') +
       '<label class="toggle"><input data-cat-ai type="checkbox"' + (cat.aiEnabled !== false ? " checked" : "") + '> <span>AI handles this type</span></label>' +
       '<div class="input-group"><label>AI notes for this type (optional)</label><textarea data-cat-ai-notes rows="2" maxlength="800">' + esc(cat.aiInstructions || "") + '</textarea></div>' +
       '<strong>Questions</strong><div data-q-wrap>' + renderQuestions(cat, idx) + '</div>' +
@@ -92,6 +92,113 @@
           var count = partnerRolePicker.querySelectorAll("[data-partner-role]:checked").length;
           var summary = partnerRolePicker.querySelector("[data-partner-role-summary]");
           if (summary) summary.textContent = "Choose reviewer roles (" + count + " selected)";
+        });
+      }
+      var bannerDrop = card.querySelector("[data-partner-banner-drop]");
+      var bannerFile = card.querySelector("[data-partner-banner-file]");
+      var bannerUpload = card.querySelector("[data-partner-banner-upload]");
+      var bannerClear = card.querySelector("[data-partner-banner-clear]");
+      var bannerStatus = card.querySelector("[data-partner-banner-status]");
+      var bannerPreview = card.querySelector("[data-partner-banner-preview]");
+      var bannerValue = card.querySelector("[data-partner-image]");
+      function choosePartnerBanner(file) {
+        if (!file) return;
+        if (!/^image\\/(png|jpeg|gif|webp)$/i.test(file.type)) {
+          if (bannerStatus) bannerStatus.textContent = "Choose a PNG, JPG, GIF, or WebP image.";
+          if (bannerFile) bannerFile.value = "";
+          card.__partnerBannerFile = null;
+          return;
+        }
+        if (file.size > 3 * 1024 * 1024) {
+          if (bannerStatus) bannerStatus.textContent = "That image is larger than 3 MB.";
+          if (bannerFile) bannerFile.value = "";
+          card.__partnerBannerFile = null;
+          return;
+        }
+        card.__partnerBannerFile = file;
+        if (bannerPreview) {
+          if (card.__partnerBannerPreviewUrl) URL.revokeObjectURL(card.__partnerBannerPreviewUrl);
+          card.__partnerBannerPreviewUrl = URL.createObjectURL(file);
+          bannerPreview.src = card.__partnerBannerPreviewUrl;
+          bannerPreview.style.display = "block";
+        }
+        if (bannerStatus) bannerStatus.textContent = file.name + " is ready. Select Save banner image to upload it.";
+      }
+      if (bannerDrop && !bannerDrop.__bound) {
+        bannerDrop.__bound = true;
+        ["dragenter", "dragover"].forEach(function (name) {
+          bannerDrop.addEventListener(name, function (event) {
+            event.preventDefault(); event.stopPropagation();
+            bannerDrop.style.borderColor = "#a78bfa";
+            bannerDrop.style.background = "rgba(167,139,250,.12)";
+          });
+        });
+        ["dragleave", "dragend"].forEach(function (name) {
+          bannerDrop.addEventListener(name, function (event) {
+            event.preventDefault();
+            if (!bannerDrop.contains(event.relatedTarget)) {
+              bannerDrop.style.borderColor = "rgba(128,128,128,.5)";
+              bannerDrop.style.background = "rgba(128,128,128,.05)";
+            }
+          });
+        });
+        bannerDrop.addEventListener("drop", function (event) {
+          event.preventDefault(); event.stopPropagation();
+          bannerDrop.style.borderColor = "rgba(128,128,128,.5)";
+          bannerDrop.style.background = "rgba(128,128,128,.05)";
+          choosePartnerBanner(event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]);
+        });
+      }
+      if (bannerFile && !bannerFile.__bound) {
+        bannerFile.__bound = true;
+        bannerFile.addEventListener("change", function () { choosePartnerBanner(bannerFile.files && bannerFile.files[0]); });
+      }
+      if (bannerUpload && !bannerUpload.__bound) {
+        bannerUpload.__bound = true;
+        bannerUpload.addEventListener("click", function () {
+          var file = card.__partnerBannerFile;
+          if (!file) { if (bannerStatus) bannerStatus.textContent = "Drop or choose an image first."; return; }
+          var reader = new FileReader();
+          bannerUpload.disabled = true;
+          bannerUpload.textContent = "Uploading…";
+          reader.onload = async function () {
+            try {
+              var response = await fetch("/api/config?resource=partnership-banner", {
+                method: "POST", credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ imageBase64: String(reader.result || ""), contentType: file.type }),
+                cache: "no-store"
+              });
+              var data = await response.json().catch(function () { return {}; });
+              if (!response.ok || !data.imageUrl) throw new Error(data.error || "The banner upload failed.");
+              if (bannerValue) bannerValue.value = data.imageUrl;
+              if (bannerPreview) { bannerPreview.src = data.imageUrl; bannerPreview.style.display = "block"; }
+              card.__partnerBannerFile = null;
+              if (bannerFile) bannerFile.value = "";
+              if (bannerStatus) bannerStatus.textContent = "Banner uploaded! Now click the main Save button to apply it to partnership announcements.";
+            } catch (error) {
+              if (bannerStatus) bannerStatus.textContent = error.message || "The banner upload failed.";
+            } finally {
+              bannerUpload.disabled = false;
+              bannerUpload.textContent = "Save banner image";
+            }
+          };
+          reader.onerror = function () {
+            if (bannerStatus) bannerStatus.textContent = "Could not read that image.";
+            bannerUpload.disabled = false;
+            bannerUpload.textContent = "Save banner image";
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      if (bannerClear && !bannerClear.__bound) {
+        bannerClear.__bound = true;
+        bannerClear.addEventListener("click", function () {
+          if (bannerValue) bannerValue.value = "";
+          if (bannerPreview) { bannerPreview.removeAttribute("src"); bannerPreview.style.display = "none"; }
+          if (bannerFile) bannerFile.value = "";
+          card.__partnerBannerFile = null;
+          if (bannerStatus) bannerStatus.textContent = "Banner removed. Click the main Save button to apply the change.";
         });
       }
       var addRole = card.querySelector("[data-add-esc-role]");
