@@ -257,17 +257,20 @@
     setStatus("❌ Server data did not finish loading: " + (message || "Unknown error") + " Use Retry server loading, then try again.", false);
   });
   window.addEventListener("dashboard:guild-loaded", function () {
-    // Partnership selects live inside category cards. Those cards can be
-    // rendered before the async guild requests finish, so refresh them now.
+    // The ticket panel may mount before loadGuildData() finishes. In that
+    // case applyFromConfig() has already seeded draftCats with DEFAULT_CATS.
+    // Rehydrate the editor from the just-loaded server config instead of
+    // merely rerendering those stale defaults.
     try {
+      window.__ticketsKeepDraft = false;
+      applyFromConfig();
       fillGlobalSelects(((window.currentConfig || {}).tickets || {}));
-      renderCats();
     } catch (error) {
-      console.error("[tickets] Could not refresh channel/role selectors:", error);
-      setStatus("Server data loaded, but ticket selectors could not refresh. Reopen the Tickets tab.", false);
+      console.error("[tickets] Could not hydrate saved ticket configuration:", error);
+      setStatus("Server data loaded, but saved ticket settings could not be displayed. Reopen the Tickets tab.", false);
       return;
     }
-    setStatus("✅ Server data loaded. Channels and roles are ready.", true);
+    setStatus("✅ Server data loaded. Saved ticket settings, channels, and roles are ready.", true);
   });
   document.addEventListener("click", function (event) {
     var button = event.target && event.target.closest && event.target.closest("#ticket-retry-load");

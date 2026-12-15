@@ -1,5 +1,5 @@
 /**
- * Tickets panel loader v14 — desktop + mobile
+ * Tickets panel loader v15 — desktop + mobile
  * Fixes broken esc(), loads panel, and guarantees Add ticket type works on touch.
  */
 (function () {
@@ -110,7 +110,7 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  var urls = ["/tickets-ui-a.js?v=14", "/tickets-ui-b.js?v=14", "/tickets-ui-c.js?v=17"];
+  var urls = ["/tickets-ui-a.js?v=14", "/tickets-ui-b.js?v=14", "/tickets-ui-c.js?v=18"];
 
   Promise.all(
     urls.map(function (u) {
@@ -148,7 +148,7 @@
           } catch (e) {}
         }, ms);
       });
-      console.log("[features-tickets] v14 loaded (verified ticket save)");
+      console.log("[features-tickets] v15 loaded (rehydrates saved ticket config)");
     })
     .catch(function (e) {
       console.error("[features-tickets]", e);
