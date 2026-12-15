@@ -96,18 +96,28 @@
       window.__ticketsKeepDraft = true;
       var payload = collectPayload();
       var d = await window.saveConfig({ tickets: payload });
+      if (!d || d.savedToPostgres !== true || !d.config || !d.config.tickets) {
+        throw new Error("The server did not confirm that ticket settings were saved to Postgres. Please retry; your changes have not been verified.");
+      }
+      var savedTickets = d.config.tickets;
+      if (JSON.stringify(savedTickets.categories || []) !== JSON.stringify(payload.categories || [])) {
+        throw new Error("The server returned different ticket categories than the ones submitted. The save could not be verified.");
+      }
+      // Keep the verified response in memory. A full guild reload here used to
+      // clear currentConfig and reset the editor if any parallel channel/role
+      // request failed, making a successful save appear to vanish.
+      if (window.currentConfig) window.currentConfig.tickets = savedTickets;
+      draftCats = cloneCats(savedTickets.categories || []);
+      renderCats();
       var msg;
-      if (d && d.savedToBot === false) {
-        msg = "⚠️ Saved to website only — the bot did NOT receive these settings. " + (d.warning || "Check the Railway bot connection.");
+      if (d.savedToBot === false) {
+        msg = "⚠️ Ticket settings saved and verified on the website, but the live bot did NOT receive them. " + (d.warning || "Check the Railway bot connection.");
         setStatus(msg, false);
       } else {
-        msg = "✅ Saved to website and live bot. Run /ticket-panel in Discord to refresh the menu.";
-        if (d && d.warning) msg += " " + d.warning;
-        setStatus(msg, !d || !d.warning);
+        msg = "✅ Ticket settings saved and verified on the website and live bot. Run /ticket-panel in Discord to refresh the menu.";
+        if (d.warning) msg += " " + d.warning;
+        setStatus(msg, !d.warning);
       }
-      if (window.currentConfig) window.currentConfig.tickets = Object.assign({}, window.currentConfig.tickets || {}, payload);
-      if (window.loadGuildData) await window.loadGuildData();
-      applyFromConfig();
     } catch (err) {
       setStatus("❌ " + (err && err.message ? err.message : "Save failed"), false);
     }
