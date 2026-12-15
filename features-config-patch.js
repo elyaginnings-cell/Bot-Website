@@ -436,7 +436,9 @@
     bind("save-analytics", saveA);
     bind("save-suggestions", saveS);
     bind("save-qotd", saveQ);
-    // Intentionally do not bind #save-tickets here. The legacy saveT() only\n    // writes global ticket fields and omits categories[].partnership.\n    // tickets-ui-c.js is the sole owner of this button.
+    // Intentionally do not bind #save-tickets here. The legacy saveT() only
+    // writes global ticket fields and omits categories[].partnership.
+    // tickets-ui-c.js is the sole owner of this button.
     bind("add-ticket-staff", addStaff);
     bind("refresh-analytics", apply);
   }
