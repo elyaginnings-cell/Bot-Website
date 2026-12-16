@@ -245,7 +245,8 @@
   }
 
   /* Turn the mobile drawer into a café menu grid instead of a long text list. */
-  body[data-coffee-theme] #app .sidebar {
+  body[data-coffee-theme] #app .sidebar,
+  body[data-coffee-theme] #app .sidebar[aria-hidden="true"] {
     display: flex !important;
     flex-direction: column !important;
     width: min(348px, calc(100vw - 28px)) !important;
