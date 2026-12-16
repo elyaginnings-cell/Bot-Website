@@ -13,8 +13,10 @@
     var sidebar = app.querySelector(".sidebar");
     var media = window.matchMedia("(max-width: 900px)");
     function syncSidebarAccessibility() {
-      if (!sidebar || !media.matches) return;
-      sidebar.setAttribute("aria-hidden", document.body.classList.contains("dashboard-nav-open") ? "false" : "true");
+      if (!sidebar) return;
+      var hidden = !media.matches || !document.body.classList.contains("dashboard-nav-open");
+      var value = hidden ? "true" : "false";
+      if (sidebar.getAttribute("aria-hidden") !== value) sidebar.setAttribute("aria-hidden", value);
     }
     function place() {
       if (media.matches) {
