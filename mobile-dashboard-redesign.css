@@ -24,7 +24,6 @@
   }
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-server-card-heading,
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-server-stats-heading,
-  body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-stats-grid,
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-server-card-note {
     display: none !important;
   }
@@ -85,6 +84,43 @@
     right: 0 !important;
     width: min(300px, calc(100vw - 28px)) !important;
     max-width: calc(100vw - 28px) !important;
+  }
+  body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid .stat-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+    min-height: 54px !important;
+    padding: 8px 10px !important;
+    border: 1px solid var(--coffee-line, #ddc8b0) !important;
+    border-radius: 11px !important;
+    background: var(--coffee-panel, #f6ead9) !important;
+  }
+  body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid .stat-icon {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    font-size: 16px !important;
+  }
+  body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid .stat-card strong {
+    display: block !important;
+    overflow-wrap: anywhere !important;
+    font-size: 14px !important;
+    line-height: 1.1 !important;
+  }
+  body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid .label {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
   }
 
   /* A compact home screen: clear hierarchy, useful actions, less dead space. */
