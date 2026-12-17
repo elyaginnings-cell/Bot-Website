@@ -1,7 +1,7 @@
 {
   "rewrites": [
     { "source": "/api/signup", "destination": "/api/auth-login?action=signup" },
-    { "source": "/api/login", "destination": "/api/auth-login?action=login" },
+    { "source": "/api/login", "destination": "/api/auth-login" },
     { "source": "/api/logout", "destination": "/api/auth-login?action=logout" },
     { "source": "/api/roles", "destination": "/api/channels?resource=roles" },
     { "source": "/api/presence", "destination": "/api/bot-status?resource=presence" },
