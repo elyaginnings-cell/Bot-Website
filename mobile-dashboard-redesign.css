@@ -10,7 +10,7 @@
   }
 
   body[data-coffee-theme] #app > .main.coffee-main {
-    display: flex !important;
+    display: contents !important;
     order: 1 !important;
     width: 100% !important;
     min-width: 0 !important;
@@ -121,6 +121,123 @@
   body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid .label {
     font-size: 9px !important;
     line-height: 1.2 !important;
+  }
+
+
+  /* Keep the mobile page in the shell's intended flex order. The main wrapper
+     must be transparent so the header, stats and workspace can stack cleanly. */
+  body[data-coffee-theme] #app > .main.coffee-main {
+    display: contents !important;
+  }
+  body[data-coffee-theme] #app .coffee-counter {
+    order: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 2px 12px !important;
+  }
+  body[data-coffee-theme] #app .coffee-counter-greeting {
+    display: grid !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 0 10px !important;
+    width: 100% !important;
+  }
+  body[data-coffee-theme] #app .dashboard-menu-toggle {
+    display: grid !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    place-items: center !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+  body[data-coffee-theme] #app .coffee-shop-wordmark-wrap {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  body[data-coffee-theme] #app .coffee-shop-wordmark {
+    font-size: clamp(25px, 7vw, 34px) !important;
+    white-space: nowrap !important;
+    line-height: 1.05 !important;
+  }
+  body[data-coffee-theme] #app .coffee-shop-tagline {
+    font-size: 9px !important;
+    line-height: 1.3 !important;
+  }
+  body[data-coffee-theme] #app .cafe-header-identity {
+    display: none !important;
+  }
+  body[data-coffee-theme] #app .header-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: 7px !important;
+    width: 100% !important;
+  }
+  body[data-coffee-theme] #app .header-actions > * {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  body[data-coffee-theme] #app .header-actions > .account {
+    grid-column: 1 / -1 !important;
+  }
+  body[data-coffee-theme] #app .header-actions .logout-btn {
+    display: none !important;
+  }
+  body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel {
+    order: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+  }
+  body[data-coffee-theme] #app .cafe-workspace-board {
+    order: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.guest-preview #guest-auth-bar {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    z-index: 1 !important;
+    order: 4 !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 10px 0 0 !important;
+    padding: 14px !important;
+    border-radius: 14px !important;
+    box-sizing: border-box !important;
+  }
+  body.guest-preview #guest-auth-bar .guest-auth-copy {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+  }
+  body.guest-preview #guest-auth-bar .guest-auth-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  body.guest-preview #guest-auth-bar .guest-auth-actions > * {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 44px !important;
   }
 
   /* A compact home screen: clear hierarchy, useful actions, less dead space. */
