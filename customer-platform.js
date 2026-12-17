@@ -236,7 +236,7 @@
       if (typeof window.showSection === "function") window.showSection("account");
       else document.querySelector('.nav-item[data-tab="account"]')?.click();
     });
-    $("customer-link-discord")?.addEventListener("click", () => { window.location.href = "/api/login?action=link"; });
+    $("customer-link-discord")?.addEventListener("click", () => { window.location.href = "/api/link-discord"; });
     $("customer-connect-server")?.addEventListener("click", async () => {
       const guildId = $("customer-server-select")?.value;
       if (!guildId) return status("customer-discord-status", "Choose a server first.", true);
