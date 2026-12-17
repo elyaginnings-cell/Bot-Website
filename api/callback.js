@@ -8,6 +8,7 @@ import {
   readSession,
   setSessionCookies,
 } from "../lib/session.js";
+import { saveDiscordOAuthTokens } from "../lib/discordTokens.js";
 import {
   isStaffDiscordId,
   isStaffEmail,
@@ -147,6 +148,8 @@ export default async function handler(req, res) {
     if (!account) {
       account = await upsertDiscordAccount(discordUser);
     }
+
+    await saveDiscordOAuthTokens(account.id, tokenData);
 
     setSessionCookies(
       res,

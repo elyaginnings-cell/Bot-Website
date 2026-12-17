@@ -197,7 +197,7 @@ async function handleServerBuilder(req, res, customer) {
   return res.status(result.status).json(result.data);
 }
 
-async function handleInvite(req, res) {
+async function handleInvite(req, res, customer) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -209,8 +209,7 @@ async function handleInvite(req, res) {
     });
   }
 
-  const session = readSession(req);
-  const token = session?.discordToken;
+  const token = customer?.session?.discordToken;
 
   if (!token) {
     return res.status(200).json({
@@ -286,7 +285,7 @@ export default async function handler(req, res) {
 
     // ---- Invite bot (merged from api/invite-bot.js — Hobby plan 12 fn limit) ----
     if (isInviteRequest(req)) {
-      return handleInvite(req, res);
+      return handleInvite(req, res, customer);
     }
 
     // ---- Guild meta (merged from api/guild-meta.js) ----
