@@ -22,6 +22,12 @@
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel {
     display: contents !important;
   }
+  body[data-coffee-theme] #app .mobile-server-panel > .server-bar {
+    order: 2 !important;
+  }
+  body[data-coffee-theme] #app .mobile-server-panel > .cafe-stats-grid {
+    order: 3 !important;
+  }
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-server-card-heading,
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-server-stats-heading,
   body[data-coffee-theme] #app .cafe-server-card.mobile-server-panel > .cafe-server-card-note {
