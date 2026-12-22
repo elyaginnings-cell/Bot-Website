@@ -12,3 +12,10 @@ test("mobile dashboard keeps the logout action visible and touch-accessible", ()
   assert.doesNotMatch(mobileRules, /#app \.logout-btn\s*\{[^}]*display:\s*none\s*!important/s);
   assert.match(mobileRules, /#app \.account\s*\{[^}]*flex-direction:\s*column/s);
 });
+
+
+test("latest mobile dashboard layout overrides older rules that hid logout", () => {
+  const redesign = readFileSync(new URL("../mobile-dashboard-redesign.css", import.meta.url), "utf8");
+  assert.match(redesign, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.account\s+\.logout-btn\s*\{[^}]*display:\s*inline-flex\s*!important/s);
+  assert.match(redesign, /\.account\s*\{[^}]*flex-direction:\s*row\s*!important/s);
+});
