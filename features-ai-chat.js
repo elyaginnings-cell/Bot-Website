@@ -108,6 +108,13 @@
         "</div></div>" +
         '<label class="toggle"><input type="checkbox" id="aichat-mention-always" checked> <span>Always reply when @mentioned</span></label>' +
         '<label class="toggle"><input type="checkbox" id="aichat-reply-always" checked> <span>Always reply when someone replies to the bot</span></label>' +
+        "<h3 class=\"subhead\">Natural participation</h3>" +
+        '<label class="toggle"><input type="checkbox" id="aichat-autonomous-enabled" checked> <span>Let CoffeeBot occasionally join or start conversations</span></label>' +
+        '<p class="form-hint">CoffeeBot will only post after a quiet stretch in an active channel, and will respect the daily limit below. It will not reply to every message.</p>' +
+        '<div class="config-grid">' +
+        '<div class="input-group"><label>Minimum time between spontaneous messages (minutes)</label><input id="aichat-autonomous-interval" type="number" min="30" max="1440" value="75"></div>' +
+        '<div class="input-group"><label>Maximum spontaneous messages per day</label><input id="aichat-autonomous-max-day" type="number" min="1" max="30" value="6"></div>' +
+        "</div>" +
         "<h3 class=\"subhead\">Limits</h3>" +
         '<div class="config-grid">' +
         '<div class="input-group"><label>Cooldown (seconds)</label><input id="aichat-cooldown" type="number" min="0" max="3600" value="12"></div>' +
@@ -267,6 +274,12 @@
       $("aichat-mention-always").checked = s.mentionAlwaysRespond !== false;
     if ($("aichat-reply-always"))
       $("aichat-reply-always").checked = s.replyAlwaysRespond !== false;
+    if ($("aichat-autonomous-enabled"))
+      $("aichat-autonomous-enabled").checked = s.autonomousEnabled !== false;
+    if ($("aichat-autonomous-interval"))
+      $("aichat-autonomous-interval").value = s.autonomousIntervalMinutes != null ? s.autonomousIntervalMinutes : 75;
+    if ($("aichat-autonomous-max-day"))
+      $("aichat-autonomous-max-day").value = s.autonomousMaxPerDay != null ? s.autonomousMaxPerDay : 6;
     if ($("aichat-cooldown"))
       $("aichat-cooldown").value = s.cooldownSeconds != null ? s.cooldownSeconds : 12;
     if ($("aichat-max-hour"))
@@ -320,6 +333,10 @@
           replyAlwaysRespond: $("aichat-reply-always")
             ? $("aichat-reply-always").checked
             : true,
+          autonomousEnabled: $("aichat-autonomous-enabled") ? $("aichat-autonomous-enabled").checked : true,
+          autonomousChannels: enabledChannels.slice(),
+          autonomousIntervalMinutes: Number($("aichat-autonomous-interval") && $("aichat-autonomous-interval").value) || 75,
+          autonomousMaxPerDay: Number($("aichat-autonomous-max-day") && $("aichat-autonomous-max-day").value) || 6,
           cooldownSeconds: Number($("aichat-cooldown") && $("aichat-cooldown").value) || 0,
           maxResponsesPerHour: Number($("aichat-max-hour") && $("aichat-max-hour").value) || 0,
           maxResponsesPerDay: Number($("aichat-max-day") && $("aichat-max-day").value) || 0,
