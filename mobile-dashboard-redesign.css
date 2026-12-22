@@ -475,3 +475,31 @@
     transition: none !important;
   }
 }
+
+
+/* Keep account sign-out reachable on compact layouts. Several older mobile
+   layout rules hid this control; this final override intentionally restores it. */
+@media (max-width: 768px) {
+  body[data-coffee-theme] #app .account {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+  }
+  body[data-coffee-theme] #app .account .logout-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 38px !important;
+    padding: 8px 14px !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 2 !important;
+  }
+}
