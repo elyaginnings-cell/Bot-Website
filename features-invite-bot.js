@@ -13,6 +13,14 @@
     return document.getElementById(id);
   }
 
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function iconUrl(g) {
     if (g && g.icon) {
       return (
@@ -100,7 +108,7 @@
         '<p class="form-hint" style="line-height:1.5">' +
         "<strong>Discord login required</strong> to list servers you can manage.<br>" +
         (data.message
-          ? String(data.message).replace(/</g, "<") + "<br><br>"
+          ? esc(data.message) + "<br><br>"
           : "") +
         'Click <strong>Log in with Discord</strong> below, then come back to Settings.<br>' +
         "Or use <strong>Open generic invite</strong> and pick the server on Discord." +
@@ -139,7 +147,7 @@
           '" alt="" width="40" height="40" style="border-radius:12px;flex-shrink:0" onerror="this.src=\'https://cdn.discordapp.com/embed/avatars/0.png\'">' +
           '<div style="flex:1;min-width:0">' +
           '<div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
-          String(g.name || "Server").replace(/</g, "<") +
+          esc(g.name || "Server") +
           badge +
           "</div>" +
           '<div class="form-hint" style="margin:0;font-size:12px">' +
@@ -147,7 +155,7 @@
           owner +
           "</div></div>" +
           '<button type="button" class="button" data-invite-url="' +
-          String(url || "").replace(/"/g, """) +
+          esc(url || "") +
           '">' +
           (g.botInServer ? "Re-invite" : "Invite") +
           "</button></div>"

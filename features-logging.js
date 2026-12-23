@@ -121,9 +121,9 @@
     var html = '<option value="">' + (placeholder || "— None —") + "</option>";
     list.forEach(function (x) {
       var name = String(x.name || x.id)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
       html += '<option value="' + String(x.id) + '">#' + name + "</option>";
     });
     el.innerHTML = html;

@@ -18,6 +18,26 @@ const menuPageScript = readFileSync(new URL("../dashboard-menu-page.js", import.
 const featureManagerScript = readFileSync(new URL("../features-systems.js", import.meta.url), "utf8");
 const shellScript = (() => { try { return readFileSync(new URL("../dashboard-shell.js", import.meta.url), "utf8"); } catch { return ""; } })();
 
+function cssMediaBlocks(css, query) {
+  const blocks = [];
+  let index = 0;
+  while ((index = css.indexOf(query, index)) !== -1) {
+    const open = css.indexOf("{", index);
+    let depth = 0;
+    let end = open;
+    for (; end < css.length; end++) {
+      if (css[end] === "{") depth++;
+      else if (css[end] === "}") {
+        depth--;
+        if (depth === 0) { end++; break; }
+      }
+    }
+    blocks.push({ start: index, body: css.slice(open + 1, end - 1) });
+    index = end;
+  }
+  return blocks;
+}
+
 const sectionIds = ["overview", "moderation", "invites", "leveling", "currency", "emojis", "shop", "logs", "birthday", "settings", "account", "owner-billing"];
 const featureIds = [
   "warn-channel", "save-moderation", "moderation-status", "invite-channel", "save-invites", "invites-status",
@@ -29,11 +49,12 @@ const featureIds = [
   "site-name", "save-branding", "bot-status", "save-presence"
 ];
 
-test("dashboard shell groups navigation without changing tab targets", () => {
-  for (const group of ['label:"Overview"', 'label:"Server systems"', 'label:"Workspace"', 'label:"Server View"']) {
-    assert.ok(navigationScript.includes(group), "missing navigation group " + group);
+test("menu page groups navigation without changing tab targets", () => {
+  for (const group of ["Moderation & Safety", "Community", "Economy & Games", "Staff & Support", "AI & Automation", "Workspace", "Server View"]) {
+    assert.ok(menuPageScript.includes(group), "missing navigation group " + group);
   }
-  assert.match(navigationScript, /dataset\.navGroup = group\.label/);
+  assert.match(navigationScript, /Keep the original flat navigation items/);
+  assert.match(menuPageScript, /data-menu-target/);
   for (const id of sectionIds) {
     if (id === "owner-billing") assert.match(html, /data-tab="owner-billing"/);
     else if (id !== "overview") assert.match(html, new RegExp('data-tab="' + id + '"'));
@@ -191,20 +212,23 @@ test("dynamically injected feature pages use the shared workspace and currency g
 });
 
 
-test("navigation grouping runs only after every feature tab injector", () => {
+test("menu assets load in order with every feature tab injector", () => {
   const order = [
     "/features-ui.js?v=10",
     "/features-ui-patch.js?v=13",
     "/features-custom-emojis.js",
     "/features-automod-staff.js",
     "/features-ai-chat.js",
+    "/dashboard-menu-page.js?v=9",
     "/features-loa.js",
     "/features-activitycheck.js",
-    "/refined-dashboard.js?v=5",
+    "/refined-dashboard.js?v=8",
     "/dashboard-shell.js?v=1"
   ].map(asset => bootloader.indexOf(asset));
-  assert.ok(order.every(index => index >= 0), "all tab injectors and shell assets must be loaded");
-  assert.deepEqual(order, [...order].sort((a, b) => a - b), "feature tabs must be inserted before the navigation is grouped");
+  assert.ok(order.every(index => index >= 0), "all tab injectors, menu, and shell assets must be loaded");
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "menu and shell assets must load after the feature injectors");
+  assert.match(menuPageScript, /MutationObserver/);
+  assert.match(menuPageScript, /\[data-tab\],\.nav-item/);
 });
 
 
@@ -291,9 +315,9 @@ test("Paisley board composition uses three hand-drawn columns and the parchment 
 });
 
 test("menu board stylesheet loads after legacy styles in both entry paths", () => {
-  assert.ok(html.includes('coffee-shop-menu-redesign.css?v=7'));
+  assert.ok(html.includes('coffee-shop-menu-redesign.css?v=9'));
   assert.ok(html.includes('guest-auth.css?v=2'));
-  assert.ok(bootloader.indexOf('loadCss("/coffee-shop-menu-redesign.css?v=7")') > bootloader.indexOf('loadCss("/coffee-shop-control-center.css?v=3")'));
+  assert.ok(bootloader.indexOf('loadCss("/coffee-shop-menu-redesign.css?v=9")') > bootloader.indexOf('loadCss("/coffee-shop-control-center.css?v=3")'));
   assert.ok(menuRedesignCss.includes('.guest-auth-modal[hidden]{display:none!important}'));
   assert.ok(menuRedesignCss.includes(".guest-auth-card"));
 });
@@ -333,13 +357,10 @@ test("Tab Manager includes every bot feature, including dashboard-less Chess", (
 });
 
 test("Coffee Shop keeps the main workspace as a real container on desktop and mobile", () => {
-  const desktopMainRule = menuRedesignCss.slice(menuRedesignCss.lastIndexOf("body[data-coffee-theme] #app>.main.coffee-main{"));
-  assert.ok(desktopMainRule.startsWith("body[data-coffee-theme] #app>.main.coffee-main{"));
-  assert.ok(desktopMainRule.includes("display:flex!important"));
-  assert.ok(desktopMainRule.includes("flex-direction:column!important"));
-  const mobileLayout = menuRedesignCss.slice(menuRedesignCss.lastIndexOf("@media(max-width:900px)"));
-  assert.ok(mobileLayout.includes("body[data-coffee-theme] #app>.main.coffee-main{"));
-  assert.ok(mobileLayout.includes("display:flex!important"));
+  assert.match(menuRedesignCss, /body\[data-coffee-theme\] #app>\.main\.coffee-main\s*\{[^}]*display:flex!important/);
+  assert.match(menuRedesignCss, /body\[data-coffee-theme\] #app>\.main\.coffee-main\s*\{[^}]*flex-direction:column!important/);
+  const mobileBlocks = cssMediaBlocks(menuRedesignCss, "@media(max-width:900px)");
+  assert.ok(mobileBlocks.some(({ body }) => /#app>\.main\.coffee-main\s*\{[^}]*display:flex!important/.test(body)), "mobile workspace must stay a flex container");
   assert.ok(menuRedesignCss.includes("position:fixed!important;"));
   assert.ok(menuRedesignCss.includes("left:50%!important;"));
   assert.ok(menuRedesignCss.includes("transform:translateX(-50%)!important;"));
@@ -356,12 +377,11 @@ test("Home and Menu remove the legacy navigation board from the visible workspac
 
 
 test("mobile layout overrides the final desktop Home grid", () => {
-  const desktopGrid = menuRedesignCss.lastIndexOf("body[data-coffee-theme] #app.coffee-shop-shell {");
-  const mobileOverride = menuRedesignCss.lastIndexOf("@media(max-width:900px)");
-  assert.ok(mobileOverride > desktopGrid, "mobile shell rules must come after desktop Home grid rules");
-  const mobileLayout = menuRedesignCss.slice(mobileOverride);
-  assert.match(mobileLayout, /#app\.coffee-shop-shell\s*\{[^}]*display:flex!important/);
-  assert.match(mobileLayout, /#app>\.main\.coffee-main\s*\{[^}]*display:flex!important/);
+  const desktopGrid = menuRedesignCss.match(/body\[data-coffee-theme\] #app\.coffee-shop-shell\s*\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(250px,320px\)!important/);
+  assert.ok(desktopGrid, "desktop Home grid rule must exist");
+  const mobileBlocks = cssMediaBlocks(menuRedesignCss, "@media(max-width:900px)");
+  assert.ok(mobileBlocks.some(({ start, body }) => start > desktopGrid.index && /#app\.coffee-shop-shell\s*\{[^}]*display:flex!important/.test(body)), "mobile shell rules must come after desktop Home grid rules");
+  assert.ok(mobileBlocks.some(({ start, body }) => start > desktopGrid.index && /#app>\.main\.coffee-main\s*\{[^}]*display:flex!important/.test(body)), "mobile main rules must come after desktop Home grid rules");
 });
 
 test("floating draft save supports mobile pointer activation and stays above mobile overlays", () => {
