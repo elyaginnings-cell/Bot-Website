@@ -172,9 +172,9 @@
       var name = ref.authorName || ref.username || "Reply";
       var nextHtml =
         "<strong>" +
-        String(name).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">") +
+        String(name).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") +
         "</strong> " +
-        String(content).replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/\n/g, " ");
+        String(content).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, " ");
       if (textEl.innerHTML !== nextHtml) textEl.innerHTML = nextHtml;
     });
   }
