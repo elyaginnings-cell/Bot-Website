@@ -1,4 +1,5 @@
 import { query } from "../lib/db.js";
+import { getStoredDiscordAccessToken } from "../lib/discordTokens.js";
 import { publicUser } from "../lib/accounts.js";
 import { clearSessionCookies, readSession, setSessionCookies } from "../lib/session.js";
 import { isStaffEmail, isStaffDiscordId, isWebsiteOwnerEmail } from "../lib/staffAuth.js";
@@ -101,6 +102,12 @@ async function handleUser(req, res) {
         session = { ...session, staff, owner: websiteOwner };
       }
 
+      if (!session.discordToken && account.discord_id) {
+        session.discordToken = await getStoredDiscordAccessToken(account.id);
+      } else if (account.discord_id) {
+        const storedToken = await getStoredDiscordAccessToken(account.id);
+        if (storedToken) session.discordToken = storedToken;
+      }
       const serverAccess = await getDiscordServerAccess(session.discordToken);
       return res.status(200).json({
         authenticated: true,
